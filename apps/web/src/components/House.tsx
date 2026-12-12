@@ -1,10 +1,10 @@
 import { houseDoorShapes, houseGradients, houseShapes, isHouseGradient } from '@carevisit/shared';
-import type { HouseShape } from '@carevisit/shared';
+import type { Shape } from '@carevisit/shared';
 
 const paint = (fill: string | undefined) =>
   fill === undefined ? 'none' : isHouseGradient(fill) ? `url(#house-${fill})` : fill;
 
-const draw = ({ fill, ...shape }: HouseShape, i: number) => (
+const draw = ({ fill, ...shape }: Shape, i: number) => (
   <path key={i} {...shape} fill={paint(fill)} />
 );
 

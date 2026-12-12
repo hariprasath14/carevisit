@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@carevisit/shared';
-import { TabIcon } from '../../components/TabIcon';
+import { Icon } from '../../components/Icon';
 import { fonts } from '../../i18n/fonts';
 import { useLanguage, useStrings } from '../../i18n/use-strings';
 
@@ -14,7 +14,7 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.brand,
+        tabBarActiveTintColor: colors.ink,
         tabBarInactiveTintColor: colors.soft,
         tabBarStyle: {
           backgroundColor: colors.white,
@@ -29,21 +29,27 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: words.today,
-          tabBarIcon: ({ color }) => <TabIcon name="today" color={color} />,
+          tabBarIcon: ({ focused }) => (
+            <Icon name="today" size={25} color={focused ? colors.brand : colors.soft} />
+          ),
         }}
       />
       <Tabs.Screen
         name="schedule"
         options={{
           title: words.schedule,
-          tabBarIcon: ({ color }) => <TabIcon name="schedule" color={color} />,
+          tabBarIcon: ({ focused }) => (
+            <Icon name="schedule" size={25} color={focused ? colors.brand : colors.soft} />
+          ),
         }}
       />
       <Tabs.Screen
         name="you"
         options={{
           title: words.you,
-          tabBarIcon: ({ color }) => <TabIcon name="you" color={color} />,
+          tabBarIcon: ({ focused }) => (
+            <Icon name="you" size={25} color={focused ? colors.brand : colors.soft} />
+          ),
         }}
       />
     </Tabs>

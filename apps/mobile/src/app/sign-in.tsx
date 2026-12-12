@@ -5,7 +5,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  useWindowDimensions,
   View,
   type TextInput,
 } from 'react-native';
@@ -19,8 +18,8 @@ import { TextLink } from '../components/TextLink';
 import { languageNames } from '../i18n/strings';
 import { useLanguage, useStrings } from '../i18n/use-strings';
 import { changeLanguage, signIn, type PhoneSignInProblem } from '../lib/account';
+import { COLUMN, GUTTER, useColumnWidth } from '../lib/layout';
 
-const WIDEST = 480;
 /** How far the white sheet covers the bottom of the picture. */
 const OVERLAP = 30;
 /** Time to see the door open before the app moves on. */
@@ -30,7 +29,7 @@ export default function SignInScreen() {
   const words = useStrings();
   const current = useLanguage();
   const insets = useSafeAreaInsets();
-  const width = Math.min(useWindowDimensions().width, WIDEST);
+  const width = useColumnWidth();
   const passwordField = useRef<ComponentRef<typeof TextInput>>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -154,13 +153,13 @@ export default function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, width: '100%', maxWidth: WIDEST, alignSelf: 'center' },
+  page: { flexGrow: 1, width: '100%', maxWidth: COLUMN, alignSelf: 'center' },
   sheet: {
     flexGrow: 1,
     marginTop: -OVERLAP,
     borderTopLeftRadius: OVERLAP,
     borderTopRightRadius: OVERLAP,
-    paddingHorizontal: 22,
+    paddingHorizontal: GUTTER,
     paddingTop: 26,
     backgroundColor: colors.white,
   },

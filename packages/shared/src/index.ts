@@ -1,9 +1,12 @@
 export * from './api-client';
 export * from './care';
+export * from './dates';
+export * from './door-scene';
 export * from './doors';
 export * from './enums';
 export * from './health';
 export * from './house';
 export * from './session';
+export type { Shape } from './shapes';
 export * from './theme';
 export * from './visits';

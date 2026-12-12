@@ -163,7 +163,7 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | 1. Base setup (built 12 December 2026) | Monorepo, Docker, environment settings, linting, tests, CI | All three apps start locally |
 | 2. Database (built 12 December 2026) | All tables, PostGIS, demo data | One command resets and fills the database |
 | 3. Login, roles and app language (built 12 December 2026) | Caregiver and coordinator sign-in; English, Tamil and Hindi on the phone | Each role sees only its own data, and the phone app switches language |
-| 4. Today's visits | Visit list and care task checklist | A ticked task is saved |
+| 4. Today's visits (built 12 December 2026) | Visit list and care task checklist | A ticked task is saved |
 | 5. Check-in and check-out | GPS, fence check, reasons for outside or late | A phone checks in at a real location |
 | 6. Visit status | Status rules and the every-minute worker job | Late and missed visits update by themselves |
 | 7. Live board | Map, list and live updates | A phone check-in appears without a refresh |
@@ -231,7 +231,7 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 - [ ] **Tamil accuracy:** compare Groq and AWS on 5–10 recordings.
 - [ ] **Translations:** have a fluent reader check the Tamil and Hindi labels.
 - [x] **Design approval:** phone app (`carevisit-mobile.html`) and dashboard (`carevisit-dashboard.html`) approved on 12 December 2026. `carevisit-design.html` is the old, rejected version.
-- [ ] **Phone door picture (decide later):** suggested change is to replace the person and the cat with a warm hallway, as the dashboard already does.
+- [ ] **Phone door picture (decide later):** suggested change is to replace the person and the cat with a warm hallway, as the dashboard already does. The app is built with the hallway for now, and the mockup still shows the person and the cat.
 - [ ] **Edited notes:** when a caregiver edits the note in their language, regenerate the English version before they confirm.
 - [x] **Project folder:** chosen; the code is in this repository.
 - [ ] **Real phone:** open the app in Expo Go and check that it reaches the API.

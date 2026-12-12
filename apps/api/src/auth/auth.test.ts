@@ -1,7 +1,4 @@
-import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { decodeJwt, SignJWT } from 'jose';
-import { pino } from 'pino';
 import { afterAll, beforeAll, beforeEach, afterEach, describe, expect, it } from 'vitest';
 import {
   ApiError,
@@ -10,22 +7,19 @@ import {
   sessionSchema,
   signInProblem,
   visitListSchema,
-  type ApiClient,
 } from '@carevisit/shared';
+import { startTestApi, testPassword, testSecret, type TestApi } from '../../test/test-app';
 import { testDatabaseUrl } from '../../test/test-db';
-import { createApp } from '../app';
 import { createDb } from '../db';
 import { seedDemo } from '../demo/seed';
 
 const db = createDb(testDatabaseUrl());
-const jwtSecret = 'a made-up secret used only by the tests';
-const password = 'test-password';
+const password = testPassword;
 // Noon in Chennai, so every visit of the demo day falls on one date.
 const day = '2026-12-12';
 const now = new Date(`${day}T06:30:00Z`);
 
-let server: Server;
-let baseUrl: string;
+let api: TestApi;
 
 beforeAll(async () => {
   const home = { lat: 13.0418, lng: 80.2341 };
@@ -34,41 +28,24 @@ beforeAll(async () => {
 afterAll(() => db.$disconnect());
 
 // A new app for each test, so the count of failed sign-ins starts at zero.
-async function start(demoSignIn: boolean) {
-  const app = createApp({
-    logger: pino({ level: 'silent' }),
-    webOrigins: [],
-    db,
-    jwtSecret,
-    demoSignIn,
-    checkHealth: () => Promise.reject(new Error('unused')),
-  });
-  server = app.listen(0);
-  await new Promise((resolve) => server.once('listening', resolve));
-  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-}
-beforeEach(() => start(true));
+beforeEach(async () => {
+  api = await startTestApi(db);
+});
 afterEach(() => {
-  server.close();
+  api.close();
 });
 
 const get = (path: string, token?: string) =>
-  fetch(`${baseUrl}${path}`, token ? { headers: { Authorization: `Bearer ${token}` } } : {});
+  fetch(`${api.baseUrl}${path}`, token ? { headers: { Authorization: `Bearer ${token}` } } : {});
 
 const postLogin = (body: string) =>
-  fetch(`${baseUrl}/auth/login`, {
+  fetch(`${api.baseUrl}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body,
   });
 
-async function signIn(email: string): Promise<{ client: ApiClient; token: string }> {
-  let token: string | null = null;
-  const client = createApiClient({ baseUrl, getToken: () => token, onSignedOut: () => undefined });
-  const session = await client.login({ email, password });
-  token = session.token;
-  return { client, token };
-}
+const signIn = (email: string) => api.signIn(email);
 
 describe('signing in', () => {
   it('gives a caregiver their own details and nothing secret', async () => {
@@ -129,9 +106,9 @@ describe('the sign-in token', () => {
         .setIssuer('carevisit')
         .setExpirationTime(expires)
         .sign(new TextEncoder().encode(secret));
-    expect((await get('/me', await make(jwtSecret, '1h'))).status).toBe(200);
-    expect((await get('/me', await make(jwtSecret, '-1m'))).status).toBe(401);
-    expect((await get('/me', await make(`${jwtSecret}!`, '1h'))).status).toBe(401);
+    expect((await get('/me', await make(testSecret, '1h'))).status).toBe(200);
+    expect((await get('/me', await make(testSecret, '-1m'))).status).toBe(401);
+    expect((await get('/me', await make(`${testSecret}!`, '1h'))).status).toBe(401);
   });
 });
 
@@ -151,7 +128,7 @@ describe('staying signed in', () => {
 });
 
 describe('the demo agency', () => {
-  const openDemo = () => fetch(`${baseUrl}/auth/demo`, { method: 'POST' });
+  const openDemo = () => fetch(`${api.baseUrl}/auth/demo`, { method: 'POST' });
   const options = async () => (await get('/auth/options')).json();
 
   it('opens the made-up office account without a password', async () => {
@@ -162,8 +139,8 @@ describe('the demo agency', () => {
   });
 
   it('stays closed when it is turned off', async () => {
-    server.close();
-    await start(false);
+    api.close();
+    api = await startTestApi(db, { demoSignIn: false });
     expect(await options()).toEqual({ demo: false });
     expect((await openDemo()).status).toBe(404);
   });
@@ -253,7 +230,7 @@ describe('app language', () => {
 
   it('refuses a language the app does not have', async () => {
     const { token } = await signIn('david.kim@example.com');
-    const res = await fetch(`${baseUrl}/me`, {
+    const res = await fetch(`${api.baseUrl}/me`, {
       method: 'PATCH',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ appLanguage: 'fr', role: 'coordinator' }),

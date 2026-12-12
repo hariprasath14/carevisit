@@ -4,7 +4,7 @@ A home care aide checks in at the client's door by GPS, speaks the visit note in
 
 This is a portfolio project. All people, addresses and visits are made up.
 
-**Status:** the base setup, database and sign-in are done. Today's visits come next.
+**Status:** the base setup, database, sign-in and today's visits are done. Check-in and check-out come next.
 
 ## What is inside
 
@@ -53,6 +53,8 @@ The demo accounts all use the `DEMO_PASSWORD` from your `.env`.
 ## Demo data
 
 `pnpm db:reset` empties your local database and fills it with one made-up agency, Sunrise Home Care: 2 office staff, 8 caregivers, 20 clients and 40 visits across today and tomorrow. Visit times are set around the moment you run it, so run it again whenever you want a fresh day. Run it in the daytime: close to midnight, some of today's visits fall on the day before or after.
+
+To try ticking care tasks, sign in to the phone app as `anita.sharma@example.com`. Her visit with Ruth Cohen is in progress just after a reset, and tasks can only be ticked between check-in and check-out.
 
 To film a real check-in, set `DEMO_HOME_LAT` and `DEMO_HOME_LNG` in `.env` to a public place near you and reset again. Three clients are within about 300 metres of that point.
 

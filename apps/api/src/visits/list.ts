@@ -1,7 +1,8 @@
-import type { VisitList } from '@carevisit/shared';
+import { todayIn, type VisitList, type VisitSummary } from '@carevisit/shared';
 import type { SignedInUser } from '../auth/users';
 import type { Db } from '../db';
 import type { Prisma } from '../generated/prisma/client';
+import { visitStatus } from './status';
 
 /** The visits a person may see: a caregiver only their own, the office the whole agency. */
 export function visitsFor(user: SignedInUser): Prisma.VisitWhereInput {
@@ -10,9 +11,27 @@ export function visitsFor(user: SignedInUser): Prisma.VisitWhereInput {
   return { agencyId: user.agencyId, caregiverId: user.caregiver.id };
 }
 
-/** Today's date, such as 2026-12-12, where the agency is. */
-function todayIn(timeZone: string, now: Date): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone, dateStyle: 'short' }).format(now);
+export const summaryDetails = {
+  client: true,
+  caregiver: true,
+  exceptions: { where: { status: 'open' }, select: { id: true }, take: 1 },
+} satisfies Prisma.VisitInclude;
+
+/** Works the status out fresh, so a late visit shows as late even before the next job runs. */
+export function toSummary(
+  visit: Prisma.VisitGetPayload<{ include: typeof summaryDetails }>,
+  now: Date,
+): VisitSummary {
+  const { client, caregiver, exceptions } = visit;
+  return {
+    id: visit.id,
+    client: { id: client.id, name: client.name, address: client.address },
+    caregiver: { id: caregiver.id, name: caregiver.name },
+    serviceType: visit.serviceType,
+    scheduledStart: visit.scheduledStart.toISOString(),
+    scheduledEnd: visit.scheduledEnd.toISOString(),
+    status: visitStatus({ ...visit, hasOpenException: exceptions.length > 0 }, now),
+  };
 }
 
 /** When a date starts and ends where the agency is. Handles clock changes. */
@@ -36,19 +55,8 @@ export async function listVisits(
   const { from, to } = await dayRange(db, date, timeZone);
   const visits = await db.visit.findMany({
     where: { ...visitsFor(user), scheduledStart: { gte: from, lt: to } },
-    include: { client: true, caregiver: true },
+    include: summaryDetails,
     orderBy: [{ scheduledStart: 'asc' }, { id: 'asc' }],
   });
-  return {
-    date,
-    visits: visits.map(({ client, caregiver, ...visit }) => ({
-      id: visit.id,
-      client: { id: client.id, name: client.name, address: client.address },
-      caregiver: { id: caregiver.id, name: caregiver.name },
-      serviceType: visit.serviceType,
-      scheduledStart: visit.scheduledStart.toISOString(),
-      scheduledEnd: visit.scheduledEnd.toISOString(),
-      status: visit.status,
-    })),
-  };
+  return { date, visits: visits.map((visit) => toSummary(visit, now)) };
 }

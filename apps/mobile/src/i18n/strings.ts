@@ -1,4 +1,4 @@
-import type { AppLanguage, SpokenLanguage } from '@carevisit/shared';
+import type { AppLanguage, ServiceType, SpokenLanguage } from '@carevisit/shared';
 import type { PhoneSignInProblem } from '../lib/account';
 
 /** Each language's own name, the same on every screen. */
@@ -29,8 +29,33 @@ export interface Strings {
   appLanguage: string;
   speakNotesIn: string;
   spoken: Record<SpokenLanguage, string>;
-  visitsToday: (count: number) => string;
-  scheduleSoon: string;
+  /** `hour` is from 0 to 23. */
+  greeting: (hour: number, name: string) => string;
+  startsIn: (minutes: number) => string;
+  lateBy: (minutes: number) => string;
+  nextVisit: string;
+  /** Shown while the caregiver is with a client, such as "With Robert since 8:58". */
+  withClient: (name: string) => string;
+  since: (time: string) => string;
+  laterToday: string;
+  finished: string;
+  missed: string;
+  allDone: string;
+  dayOff: string;
+  thisWeek: string;
+  nextWeek: string;
+  /** Monday first. */
+  weekdays: readonly [string, string, string, string, string, string, string];
+  back: string;
+  services: Record<ServiceType, string>;
+  directions: string;
+  goodToKnow: string;
+  whatToDo: string;
+  /** Task names by key. A task that is not here shows the office's own words. */
+  tasks: Partial<Record<string, string>>;
+  taskDone: string;
+  taskNotDone: string;
+  taskNotSaved: string;
   loading: string;
   offline: string;
   loadFailed: string;
@@ -70,9 +95,39 @@ const en: Strings = {
     'tl-PH': 'Tagalog',
     'en-US': 'English',
   },
-  visitsToday: (count) =>
-    count === 0 ? 'No visits today' : count === 1 ? '1 visit today' : `${count} visits today`,
-  scheduleSoon: 'Your week will appear here.',
+  greeting: (hour, name) =>
+    `${hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}, ${name}`,
+  startsIn: (minutes) => (minutes > 0 ? `Starts in ${minutes} min` : 'Starts now'),
+  lateBy: (minutes) => `${minutes} min late`,
+  nextVisit: 'Next visit',
+  withClient: (name) => `With ${name}`,
+  since: (time) => `since ${time}`,
+  laterToday: 'Later today',
+  finished: 'Finished',
+  missed: 'Missed',
+  allDone: 'You’re done for today',
+  dayOff: 'No visits. Enjoy your day.',
+  thisWeek: 'This week',
+  nextWeek: 'Next week',
+  weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+  back: 'Back',
+  services: {
+    personal_care: 'Personal care',
+    companion_care: 'Companion care',
+    meal_help: 'Meal help',
+  },
+  directions: 'Directions',
+  goodToKnow: 'Good to know',
+  whatToDo: 'What to do',
+  tasks: {
+    bath: 'Help with bath',
+    meal: 'Make breakfast',
+    walk: 'Short walk',
+    medicine: 'Remind about medicine',
+  },
+  taskDone: 'Done',
+  taskNotDone: 'Not done',
+  taskNotSaved: 'That was not saved. Check your internet and try again.',
   loading: 'Loading your visits',
   offline: 'No connection. Check your internet and try again.',
   loadFailed: 'Your visits could not be loaded.',
@@ -113,9 +168,39 @@ const ta: Strings = {
     'tl-PH': 'டகாலோக்',
     'en-US': 'ஆங்கிலம்',
   },
-  visitsToday: (count) =>
-    count === 0 ? 'இன்று வருகைகள் இல்லை' : count === 1 ? 'இன்று 1 வருகை' : `இன்று ${count} வருகைகள்`,
-  scheduleSoon: 'உங்கள் வார அட்டவணை இங்கே தோன்றும்.',
+  greeting: (hour, name) =>
+    `${hour < 12 ? 'காலை வணக்கம்' : hour < 17 ? 'மதிய வணக்கம்' : 'மாலை வணக்கம்'}, ${name}`,
+  startsIn: (minutes) => (minutes > 0 ? `${minutes} நிமிடத்தில் தொடங்கும்` : 'இப்போது தொடங்குகிறது'),
+  lateBy: (minutes) => `${minutes} நிமிடம் தாமதம்`,
+  nextVisit: 'அடுத்த வருகை',
+  withClient: (name) => `${name} உடன்`,
+  since: (time) => `${time} முதல்`,
+  laterToday: 'இன்று பிறகு',
+  finished: 'முடிந்தவை',
+  missed: 'தவறியவை',
+  allDone: 'இன்றைய வருகைகள் முடிந்தன',
+  dayOff: 'வருகைகள் இல்லை. நன்றாக ஓய்வெடுங்கள்.',
+  thisWeek: 'இந்த வாரம்',
+  nextWeek: 'அடுத்த வாரம்',
+  weekdays: ['தி', 'செ', 'பு', 'வி', 'வெ', 'ச', 'ஞா'],
+  back: 'பின்செல்',
+  services: {
+    personal_care: 'தனிப்பட்ட பராமரிப்பு',
+    companion_care: 'துணைப் பராமரிப்பு',
+    meal_help: 'உணவு உதவி',
+  },
+  directions: 'வழி',
+  goodToKnow: 'தெரிந்துகொள்ள',
+  whatToDo: 'செய்ய வேண்டியவை',
+  tasks: {
+    bath: 'குளிக்க உதவி',
+    meal: 'காலை உணவு',
+    walk: 'சிறு நடை',
+    medicine: 'மருந்து நினைவூட்டல்',
+  },
+  taskDone: 'முடிந்தது',
+  taskNotDone: 'முடியவில்லை',
+  taskNotSaved: 'அது சேமிக்கப்படவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலவும்.',
   loading: 'உங்கள் வருகைகள் ஏற்றப்படுகின்றன',
   offline: 'இணைப்பு இல்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலவும்.',
   loadFailed: 'உங்கள் வருகைகளை ஏற்ற முடியவில்லை.',
@@ -155,8 +240,38 @@ const hi: Strings = {
     'tl-PH': 'टैगालॉग',
     'en-US': 'अंग्रेज़ी',
   },
-  visitsToday: (count) => (count === 0 ? 'आज कोई विज़िट नहीं' : `आज ${count} विज़िट`),
-  scheduleSoon: 'आपका पूरा हफ़्ता यहाँ दिखेगा।',
+  greeting: (hour, name) => `${hour < 12 ? 'सुप्रभात' : hour < 17 ? 'नमस्ते' : 'शुभ संध्या'}, ${name}`,
+  startsIn: (minutes) => (minutes > 0 ? `${minutes} मिनट में शुरू` : 'अभी शुरू'),
+  lateBy: (minutes) => `${minutes} मिनट की देरी`,
+  nextVisit: 'अगली विज़िट',
+  withClient: (name) => `${name} के साथ`,
+  since: (time) => `${time} से`,
+  laterToday: 'आज बाद में',
+  finished: 'पूरी हुई',
+  missed: 'छूटी हुई',
+  allDone: 'आज की सभी विज़िट पूरी हुईं',
+  dayOff: 'कोई विज़िट नहीं। दिन का आनंद लें।',
+  thisWeek: 'इस हफ़्ते',
+  nextWeek: 'अगले हफ़्ते',
+  weekdays: ['सो', 'मं', 'बु', 'गु', 'शु', 'श', 'र'],
+  back: 'वापस',
+  services: {
+    personal_care: 'व्यक्तिगत देखभाल',
+    companion_care: 'साथ और देखभाल',
+    meal_help: 'खाने में मदद',
+  },
+  directions: 'रास्ता',
+  goodToKnow: 'ध्यान रखें',
+  whatToDo: 'क्या करना है',
+  tasks: {
+    bath: 'नहाने में मदद',
+    meal: 'नाश्ता बनाना',
+    walk: 'थोड़ी सैर',
+    medicine: 'दवा की याद दिलाना',
+  },
+  taskDone: 'हो गया',
+  taskNotDone: 'नहीं हुआ',
+  taskNotSaved: 'यह सेव नहीं हुआ। इंटरनेट जाँचें और फिर कोशिश करें।',
   loading: 'आपकी विज़िट लोड हो रही हैं',
   offline: 'कनेक्शन नहीं है। इंटरनेट जाँचें और फिर कोशिश करें।',
   loadFailed: 'आपकी विज़िट लोड नहीं हो सकीं।',

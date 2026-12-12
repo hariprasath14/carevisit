@@ -1,15 +1,4 @@
-/**
- * The house on both sign-in pages. The dashboard and the phone app draw the same shapes,
- * in order, so the picture only has to change here.
- */
-export interface HouseShape {
-  d: string;
-  /** A colour, or the name of one of `houseGradients`. */
-  fill?: string;
-  stroke?: string;
-  strokeWidth?: number;
-  opacity?: number;
-}
+import { circle, fill, line, type Shape } from './shapes';
 
 /** Each gradient runs from the top left corner of a shape to (x2, y2). */
 export const houseGradients = {
@@ -21,16 +10,7 @@ export const houseGradients = {
 export const isHouseGradient = (fill: string): fill is keyof typeof houseGradients =>
   fill in houseGradients;
 
-const fill = (color: string, d: string, opacity = 1): HouseShape => ({ d, fill: color, opacity });
-const line = (color: string, strokeWidth: number, d: string): HouseShape => ({
-  d,
-  stroke: color,
-  strokeWidth,
-});
-const circle = (x: number, y: number, r: number) =>
-  `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${r * -2} 0z`;
-
-const bush = (x: number, y: number, r: number): HouseShape[] => [
+const bush = (x: number, y: number, r: number): Shape[] => [
   fill('#5f9a74', circle(x, y, r)),
   fill(
     '#47805c',
@@ -38,13 +18,13 @@ const bush = (x: number, y: number, r: number): HouseShape[] => [
   ),
 ];
 
-const lamp = (x: number): HouseShape[] => [
+const lamp = (x: number): Shape[] => [
   line('#2c2c37', 5, `M${x} 548v12`),
   fill('#2c2c37', `M${x - 13} 560h26l6 34h-38z`),
   fill('#ffe2a0', `M${x - 9} 566h18l4 22h-26z`),
 ];
 
-const upperWindow = (x: number): HouseShape[] => {
+const upperWindow = (x: number): Shape[] => {
   const [y, w, h] = [238, 86, 96];
   return [
     fill('#fff', `M${x - 9} ${y - 9}h${w + 18}v${h + 18}h-${w + 18}z`),
@@ -64,8 +44,11 @@ const boards = Array.from({ length: 28 }, (_, i) => {
   return `M${400 - half} ${y}h${half * 2}`;
 }).join('');
 
-/** Everything except the front door itself. Behind the door is a lit hall with two coats. */
-export const houseShapes: HouseShape[] = [
+/**
+ * The house on both sign-in pages, without the front door itself.
+ * Behind the door is a lit hall with two coats.
+ */
+export const houseShapes: Shape[] = [
   fill('sky', 'M-600-500h2000v1300h-2000z'),
   fill('#fff6df', circle(96, 150, 46)),
   fill(
@@ -157,7 +140,7 @@ export const houseShapes: HouseShape[] = [
 ];
 
 /** The front door. It swings on its left edge, at `houseDoor.left`. */
-export const houseDoorShapes: HouseShape[] = [
+export const houseDoorShapes: Shape[] = [
   fill('#1d5a55', 'M318 532h164v236H318z'),
   fill('#143f3b', 'M474 532h8v236h-8z'),
   fill('#2b736c', 'M335 548h56v84h-56zM407 548h56v84h-56zM335 676h56v74h-56zM407 676h56v74h-56z'),

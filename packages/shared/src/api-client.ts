@@ -9,7 +9,14 @@ import {
   type SignInOptions,
   type UpdateMe,
 } from './session';
-import { visitListSchema, type VisitList } from './visits';
+import {
+  visitDetailSchema,
+  visitListSchema,
+  visitTaskSchema,
+  type VisitDetail,
+  type VisitList,
+  type VisitTask,
+} from './visits';
 
 /** A request the API refused, or one that never reached it. */
 export class ApiError extends Error {
@@ -21,6 +28,12 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.status = status;
   }
+}
+
+/** Tries a failed load twice more, unless the API has already said no. */
+export function shouldRetry(failures: number, error: Error): boolean {
+  const refused = error instanceof ApiError && error.status !== null && error.status < 500;
+  return !refused && failures < 2;
 }
 
 export type SignInProblem = 'wrong' | 'wait' | 'offline' | 'other';
@@ -53,8 +66,11 @@ export interface ApiClient {
   demoLogin: () => Promise<Session>;
   me: () => Promise<CurrentUser>;
   updateMe: (body: UpdateMe) => Promise<CurrentUser>;
-  /** The signed-in caregiver's own visits today. */
-  caregiverVisits: (signal?: AbortSignal) => Promise<VisitList>;
+  /** The signed-in caregiver's own visits on one day. Leave the date out for today. */
+  caregiverVisits: (options?: { date?: string; signal?: AbortSignal }) => Promise<VisitList>;
+  visit: (id: string, signal?: AbortSignal) => Promise<VisitDetail>;
+  /** Ticks or unticks a task. Works only while the caregiver is at the visit. */
+  setTask: (visitId: string, taskId: string, done: boolean) => Promise<VisitTask>;
   /** The whole agency's visits today. Office only. */
   board: (signal?: AbortSignal) => Promise<VisitList>;
 }
@@ -97,8 +113,18 @@ export function createApiClient({ baseUrl, getToken, onSignedOut }: ApiClientOpt
     demoLogin: () => request('/auth/demo', sessionSchema, { method: 'POST' }),
     me: () => request('/me', currentUserSchema),
     updateMe: (body) => request('/me', currentUserSchema, { method: 'PATCH', body }),
-    caregiverVisits: (signal) =>
-      request('/caregiver/visits', visitListSchema, signal ? { signal } : {}),
+    caregiverVisits: ({ date, signal } = {}) =>
+      request(
+        `/caregiver/visits${date ? `?date=${date}` : ''}`,
+        visitListSchema,
+        signal ? { signal } : {},
+      ),
+    visit: (id, signal) => request(`/visits/${id}`, visitDetailSchema, signal ? { signal } : {}),
+    setTask: (visitId, taskId, done) =>
+      request(`/visits/${visitId}/tasks/${taskId}`, visitTaskSchema, {
+        method: 'PATCH',
+        body: { done },
+      }),
     board: (signal) => request('/board', visitListSchema, signal ? { signal } : {}),
   };
 }

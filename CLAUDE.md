@@ -44,9 +44,11 @@ Other files to read when they matter:
 - **Validate at the edge.** Every API input goes through a Zod schema from `packages/shared`.
 - **Multi-tenant from day one.** Every table has `agency_id`, and every query filters by the agency of the signed-in user.
 - **Time.** Store all timestamps in UTC (`timestamptz`). Each agency has an IANA time zone for display. Record both device time and server time on events.
-- **Sign-in.** Routes use `requireUser`, then `requireRole`. The token holds only the user ID; role and agency are read from the database each time. Scope visit queries with `visitsFor(user)`. Both apps call the API only through `createApiClient` in `packages/shared`.
+- **Sign-in.** Routes use `requireUser`, then `requireRole`. The token holds only the user ID; role and agency are read from the database each time. Scope visit queries with `visitsFor(user)`; someone else's visit answers 404. Both apps call the API only through `createApiClient` in `packages/shared`.
 - **Demo entry.** `POST /auth/demo` opens the made-up agency without a password. It works only when `DEMO_SIGN_IN` is on, and only for the demo office account.
-- **Phone words.** Every word on the phone comes from `apps/mobile/src/i18n/strings.ts`, in all three languages. Use the app's own `Text` component, which picks the right font.
+- **Visit status when reading.** Send visits through `toSummary`, which works the status out fresh with `visitStatus`. Do not send the stored status.
+- **Care tasks.** Only the visit's own caregiver can tick a task, and only between check-in and check-out. The check is part of the database update.
+- **Phone words.** Every word on the phone comes from `apps/mobile/src/i18n/strings.ts`, in all three languages. Use the app's own `Text` component, which picks the right font. Task names are translated by key; a task without a translation shows the office's own words.
 - **Roles.** Two roles: `caregiver` (sees only their own visits) and `coordinator` (sees the whole agency). JWT auth.
 - **Made-up data only.** No real people and no real health information. Demo client addresses come from `DEMO_HOME_LAT` and `DEMO_HOME_LNG` in `.env`, which is never committed.
 - **No compliance claims.** Do not claim HIPAA compliance anywhere in the code, README or UI. Describe the audit trail and role-based access instead.
@@ -58,7 +60,7 @@ Other files to read when they matter:
 - White background, Instrument Sans (with Anek Tamil and Anek Devanagari on the phone). Plain, short words.
 - Colours come from `packages/shared/src/theme.ts`. Use the brand colour `#5b5bff` only for main buttons, selected items, the recorder and the location dot.
 - Each client is a drawn front door. Colours come from `doorPaletteFor(clientId)` and the number from the address. The door opens at check-in. Never store or guess a person's skin, hair or clothes.
-- Use the shared parts before making new ones: `Button`, `Field` and `House` in each app's `src/components`. The house is drawn once, in `packages/shared/src/house.ts`.
+- Use the shared parts before making new ones: `Button`, `Field` and `House` in each app's `src/components`. The sign-in house is drawn once, in `packages/shared/src/house.ts`, and the client's door once, in `packages/shared/src/door-scene.ts` (`FrontDoor` on the phone).
 - Phone: three tabs (Today, Schedule, You), one screen per visit, and panels that slide up from the bottom.
 - Dashboard: four pages (Today, Needs review, Visits, Reports) and one visit panel shared by all of them.
 - Few icons, no emojis, few animations, and respect reduced-motion settings.
