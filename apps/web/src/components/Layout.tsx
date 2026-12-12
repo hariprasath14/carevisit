@@ -1,7 +1,8 @@
-import { doorPalettes } from '@carevisit/shared';
+import type { CurrentUser } from '@carevisit/shared';
 import { NavLink, Outlet } from 'react-router';
-import { Door } from './Door';
+import { signOut } from '../lib/session';
 import { Icon, type IconName } from './Icon';
+import { Logo } from './Logo';
 
 const links: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: 'Today', icon: 'today' },
@@ -10,16 +11,15 @@ const links: { to: string; label: string; icon: IconName }[] = [
   { to: '/reports', label: 'Reports', icon: 'reports' },
 ];
 
-export function Layout() {
+export function Layout({ user }: { user: CurrentUser }) {
   return (
     <div className="grid h-dvh grid-cols-[76px_minmax(0,1fr)] lg:grid-cols-[216px_minmax(0,1fr)]">
       <nav
         aria-label="Main"
         className="flex flex-col items-center gap-1 border-r border-hair px-3.5 py-6 lg:items-stretch"
       >
-        <div className="flex items-center gap-2.5 pb-6 text-lg font-semibold lg:px-2.5">
-          <Door palette={doorPalettes[0]} className="h-[30px] w-6 rounded-md" />
-          <span className="hidden lg:inline">CareVisit</span>
+        <div className="pb-6 lg:px-2.5">
+          <Logo nameClass="sr-only lg:not-sr-only" />
         </div>
         {links.map(({ to, label, icon }) => (
           <NavLink
@@ -37,6 +37,19 @@ export function Layout() {
             <span className="sr-only lg:not-sr-only">{label}</span>
           </NavLink>
         ))}
+        <div className="mt-auto lg:px-3">
+          <div className="hidden lg:block">
+            <p className="font-semibold">{user.name}</p>
+            <p className="text-sm text-soft">{user.agency.name}</p>
+          </div>
+          <button
+            type="button"
+            onClick={signOut}
+            className="min-h-11 cursor-pointer text-sm font-medium whitespace-nowrap underline underline-offset-4"
+          >
+            Sign out
+          </button>
+        </div>
       </nav>
       <main className="overflow-auto px-6 py-7 lg:px-9">
         <Outlet />

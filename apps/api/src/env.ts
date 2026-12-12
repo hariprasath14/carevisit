@@ -2,8 +2,21 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
+/** The value in .env.example. Anyone can read it, so it must never be used online. */
+const EXAMPLE_SECRET = 'local-only-change-me-before-going-online';
+
 const envSchema = z.object({
   DATABASE_URL: z.url(),
+  /** Signs the sign-in tokens. */
+  JWT_SECRET: z
+    .string()
+    .min(32)
+    .refine(
+      (secret) => process.env.NODE_ENV !== 'production' || secret !== EXAMPLE_SECRET,
+      'Set your own long random value',
+    ),
+  /** Off unless it is turned on. */
+  DEMO_SIGN_IN: z.stringbool().default(false),
   API_PORT: z.coerce.number().int().positive().default(4000),
   WEB_ORIGINS: z
     .string()

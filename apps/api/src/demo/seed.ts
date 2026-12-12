@@ -4,7 +4,7 @@ import type { Db } from '../db';
 import type { Prisma } from '../generated/prisma/client';
 import { measureFence, type Position } from '../visits/fence';
 import { visitStatus } from '../visits/status';
-import { careTasks, caregivers, clients, coordinators } from './people';
+import { careTasks, caregivers, clients, coordinators, demoAgencyName } from './people';
 import { visits } from './visits';
 
 const MINUTE = 60_000;
@@ -73,7 +73,7 @@ export async function seedDemo(db: Db, options: DemoOptions, reset = false): Pro
     async (tx) => {
       if (reset) await clearAll(tx);
 
-      await tx.agency.create({ data: { id: agencyId, name: 'Sunrise Home Care', timeZone } });
+      await tx.agency.create({ data: { id: agencyId, name: demoAgencyName, timeZone } });
 
       await tx.client.createMany({
         data: clients.map((client, i) => ({

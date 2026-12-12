@@ -10,6 +10,9 @@ const db = createDb(env.DATABASE_URL);
 const app = createApp({
   logger,
   webOrigins: env.WEB_ORIGINS,
+  db,
+  jwtSecret: env.JWT_SECRET,
+  demoSignIn: env.DEMO_SIGN_IN,
   checkHealth: () => checkHealth(db),
 });
 

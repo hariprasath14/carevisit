@@ -1,29 +1,26 @@
-import {
-  InstrumentSans_400Regular,
-  InstrumentSans_500Medium,
-  InstrumentSans_600SemiBold,
-  useFonts,
-} from '@expo-google-fonts/instrument-sans';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Tabs } from 'expo-router';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@carevisit/shared';
-import { TabIcon } from '../components/TabIcon';
+import { fontFiles } from '../i18n/fonts';
+import { loadSession, onAccountChange, useSessionState } from '../lib/session';
 
 void SplashScreen.preventAutoHideAsync();
+
 const queryClient = new QueryClient();
+// Never show one person's data to the next person who signs in.
+onAccountChange(() => {
+  queryClient.clear();
+});
+void loadSession();
 
 export default function RootLayout() {
-  const insets = useSafeAreaInsets();
-  const [loaded, error] = useFonts({
-    InstrumentSans_400Regular,
-    InstrumentSans_500Medium,
-    InstrumentSans_600SemiBold,
-  });
-  const ready = loaded || error !== null;
+  const { ready: sessionReady, session } = useSessionState();
+  const [fontsLoaded, fontError] = useFonts(fontFiles);
+  const ready = sessionReady && (fontsLoaded || fontError !== null);
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
@@ -34,46 +31,20 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <StatusBar style="dark" />
-      <Tabs
+      <Stack
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: colors.brand,
-          tabBarInactiveTintColor: colors.soft,
-          tabBarStyle: {
-            backgroundColor: colors.white,
-            borderTopColor: colors.hair,
-            height: 68 + insets.bottom,
-            paddingTop: 6,
-          },
-          tabBarLabelStyle: {
-            fontFamily: 'InstrumentSans_500Medium',
-            fontSize: 13,
-            lineHeight: 18,
-          },
+          animation: 'fade',
+          contentStyle: { backgroundColor: colors.white },
         }}
       >
-        <Tabs.Screen
-          name="index"
-          options={{
-            title: 'Today',
-            tabBarIcon: ({ color }) => <TabIcon name="today" color={color} />,
-          }}
-        />
-        <Tabs.Screen
-          name="schedule"
-          options={{
-            title: 'Schedule',
-            tabBarIcon: ({ color }) => <TabIcon name="schedule" color={color} />,
-          }}
-        />
-        <Tabs.Screen
-          name="you"
-          options={{
-            title: 'You',
-            tabBarIcon: ({ color }) => <TabIcon name="you" color={color} />,
-          }}
-        />
-      </Tabs>
+        <Stack.Protected guard={Boolean(session)}>
+          <Stack.Screen name="(tabs)" />
+        </Stack.Protected>
+        <Stack.Protected guard={!session}>
+          <Stack.Screen name="sign-in" />
+        </Stack.Protected>
+      </Stack>
     </QueryClientProvider>
   );
 }

@@ -162,7 +162,7 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | Design (before step 1) | Style, user flows, phone and web layouts, clickable mockup | The mockup is approved |
 | 1. Base setup (built 12 December 2026) | Monorepo, Docker, environment settings, linting, tests, CI | All three apps start locally |
 | 2. Database (built 12 December 2026) | All tables, PostGIS, demo data | One command resets and fills the database |
-| 3. Login, roles and app language | Caregiver and coordinator sign-in; English, Tamil and Hindi on the phone | Each role sees only its own data, and the phone app switches language |
+| 3. Login, roles and app language (built 12 December 2026) | Caregiver and coordinator sign-in; English, Tamil and Hindi on the phone | Each role sees only its own data, and the phone app switches language |
 | 4. Today's visits | Visit list and care task checklist | A ticked task is saved |
 | 5. Check-in and check-out | GPS, fence check, reasons for outside or late | A phone checks in at a real location |
 | 6. Visit status | Status rules and the every-minute worker job | Late and missed visits update by themselves |
@@ -198,6 +198,7 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | Dashboard structure (approved) | Four pages: Today (timeline or map), Needs review (check-in problems and concerns), Visits, Reports (visit records and timesheets); one visit panel opens from Today, Needs review, Visits and the visit records report |
 | Door pictures | Drawn in code. House number comes from the address; colours and plant are picked from the client ID. No skin, hair or clothes data is collected |
 | Fonts | Instrument Sans (English), Anek Tamil and Anek Devanagari (Hindi) |
+| Sign-in | One token for both apps, for 12 hours, or 30 days with "Keep me signed in" on the dashboard; a demo button opens the made-up agency without a password; "Forgot password?" says to ask the agency, so no emails are sent; the server reads the role and agency on every request; 10 wrong passwords per email means a 15-minute wait |
 | App and speaking language | Stored separately, so a caregiver can read in one and speak in another |
 
 ### Ready for the dev server from the start

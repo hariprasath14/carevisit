@@ -4,15 +4,40 @@ import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import type { Health } from '@carevisit/shared';
+import { authRoutes } from './auth/routes';
+import { createTokens } from './auth/token';
+import type { Db } from './db';
+import { HttpError } from './http-error';
+import { visitRoutes } from './visits/routes';
 
 interface AppOptions {
   logger: Logger;
   webOrigins: string[];
+  db: Db;
+  jwtSecret: string;
+  /** Lets visitors open the made-up agency without a password. */
+  demoSignIn: boolean;
   checkHealth: () => Promise<Health>;
 }
 
-export function createApp({ logger, webOrigins, checkHealth }: AppOptions): Express {
+/** Errors Express makes itself for a bad request, such as broken JSON. */
+const isBadRequest = (error: unknown): error is Error & { status: number } =>
+  error instanceof Error &&
+  'status' in error &&
+  typeof error.status === 'number' &&
+  error.status >= 400 &&
+  error.status < 500;
+
+export function createApp({
+  logger,
+  webOrigins,
+  db,
+  jwtSecret,
+  demoSignIn,
+  checkHealth,
+}: AppOptions): Express {
   const app = express();
+  const tokens = createTokens(jwtSecret);
 
   app.use(
     pinoHttp({
@@ -35,6 +60,9 @@ export function createApp({ logger, webOrigins, checkHealth }: AppOptions): Expr
     }
   });
 
+  app.use(authRoutes(db, tokens, { demoSignIn }));
+  app.use(visitRoutes(db, tokens));
+
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });
   });
@@ -42,6 +70,14 @@ export function createApp({ logger, webOrigins, checkHealth }: AppOptions): Expr
   const onError: ErrorRequestHandler = (error: unknown, req, res, next) => {
     if (res.headersSent) {
       next(error);
+      return;
+    }
+    if (error instanceof HttpError) {
+      res.status(error.status).json({ error: error.message });
+      return;
+    }
+    if (isBadRequest(error)) {
+      res.status(error.status).json({ error: 'The request could not be read' });
       return;
     }
     req.log.error({ err: error }, 'Request failed');

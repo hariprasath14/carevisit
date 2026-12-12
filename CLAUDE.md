@@ -10,7 +10,7 @@ The full product spec is below in this file.
 
 Other files to read when they matter:
 - `carevisit-plan.md`: the step-by-step plan, costs and every decision. **Where it differs from this file, the plan wins.**
-- `carevisit-mobile.html` and `carevisit-dashboard.html`: the approved designs. Build the screens to match them.
+- `carevisit-mobile.html`, `carevisit-dashboard.html` and `carevisit-ui.html` (sign-in, inputs, buttons and layouts): the approved designs. Build the screens to match them.
 - `docs/research.md`: private background research, never committed. Treat it as research, not as the spec. Do not name the company it covers in the code, UI, README or commits.
 
 ## Users
@@ -44,6 +44,9 @@ Other files to read when they matter:
 - **Validate at the edge.** Every API input goes through a Zod schema from `packages/shared`.
 - **Multi-tenant from day one.** Every table has `agency_id`, and every query filters by the agency of the signed-in user.
 - **Time.** Store all timestamps in UTC (`timestamptz`). Each agency has an IANA time zone for display. Record both device time and server time on events.
+- **Sign-in.** Routes use `requireUser`, then `requireRole`. The token holds only the user ID; role and agency are read from the database each time. Scope visit queries with `visitsFor(user)`. Both apps call the API only through `createApiClient` in `packages/shared`.
+- **Demo entry.** `POST /auth/demo` opens the made-up agency without a password. It works only when `DEMO_SIGN_IN` is on, and only for the demo office account.
+- **Phone words.** Every word on the phone comes from `apps/mobile/src/i18n/strings.ts`, in all three languages. Use the app's own `Text` component, which picks the right font.
 - **Roles.** Two roles: `caregiver` (sees only their own visits) and `coordinator` (sees the whole agency). JWT auth.
 - **Made-up data only.** No real people and no real health information. Demo client addresses come from `DEMO_HOME_LAT` and `DEMO_HOME_LNG` in `.env`, which is never committed.
 - **No compliance claims.** Do not claim HIPAA compliance anywhere in the code, README or UI. Describe the audit trail and role-based access instead.
@@ -55,6 +58,7 @@ Other files to read when they matter:
 - White background, Instrument Sans (with Anek Tamil and Anek Devanagari on the phone). Plain, short words.
 - Colours come from `packages/shared/src/theme.ts`. Use the brand colour `#5b5bff` only for main buttons, selected items, the recorder and the location dot.
 - Each client is a drawn front door. Colours come from `doorPaletteFor(clientId)` and the number from the address. The door opens at check-in. Never store or guess a person's skin, hair or clothes.
+- Use the shared parts before making new ones: `Button`, `Field` and `House` in each app's `src/components`. The house is drawn once, in `packages/shared/src/house.ts`.
 - Phone: three tabs (Today, Schedule, You), one screen per visit, and panels that slide up from the bottom.
 - Dashboard: four pages (Today, Needs review, Visits, Reports) and one visit panel shared by all of them.
 - Few icons, no emojis, few animations, and respect reduced-motion settings.
@@ -76,7 +80,7 @@ A home care aide checks in at the client's door by GPS, speaks the visit note in
 ## Screens
 
 ### Caregiver app (React Native, Expo)
-1. **Sign in:** email and password (seeded demo accounts).
+1. **Sign in:** email and password (seeded demo accounts). The front door opens when it works.
 2. **Today:** the day's visits with time, client, address and status.
 3. **Check in:** sends GPS position, accuracy and device time. The server works out the distance from the client's address. If the caregiver is outside the fence or more than 10 minutes late, the app asks for a reason (reason codes plus an optional comment).
 4. **Tasks:** the client's care tasks to tick (bath, meal, walk, medication reminder).

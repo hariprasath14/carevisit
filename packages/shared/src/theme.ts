@@ -5,6 +5,8 @@ export const colors = {
   ink: '#191922',
   soft: '#666674',
   hair: '#ebebf0',
+  /** The edge of a text box. */
+  line: '#cfcfd8',
   fill: '#f5f5f7',
   white: '#ffffff',
   alert: '#a8321a',

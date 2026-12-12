@@ -4,24 +4,40 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
 import './index.css';
+import { onSessionChange, useSession } from './lib/session';
 import { NotFoundPage, ReportsPage, ReviewPage, TodayPage, VisitsPage } from './pages/pages';
+import { SignInPage } from './pages/SignInPage';
+
+const queryClient = new QueryClient();
+// Never show one person's data to the next person who signs in.
+onSessionChange(() => {
+  queryClient.clear();
+});
+
+function App() {
+  const session = useSession();
+  if (!session) return <SignInPage />;
+  return (
+    <Routes>
+      <Route element={<Layout user={session.user} />}>
+        <Route index element={<TodayPage />} />
+        <Route path="review" element={<ReviewPage />} />
+        <Route path="visits" element={<VisitsPage />} />
+        <Route path="reports" element={<ReportsPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  );
+}
 
 const root = document.getElementById('root');
 if (!root) throw new Error('The page is missing its root element');
 
 createRoot(root).render(
   <StrictMode>
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route index element={<TodayPage />} />
-            <Route path="review" element={<ReviewPage />} />
-            <Route path="visits" element={<VisitsPage />} />
-            <Route path="reports" element={<ReportsPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-        </Routes>
+        <App />
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

@@ -2,7 +2,10 @@ import type { CareTask, ServiceType, SpokenLanguage } from '@carevisit/shared';
 
 // Everyone here is made up. The names match the approved mockups.
 
+export const demoAgencyName = 'Sunrise Home Care';
 export const coordinators = ['Nina Brooks', 'Karen Wells'];
+/** The account that opens from "Open the demo agency". */
+export const demoOfficeEmail = 'nina.brooks@example.com';
 
 export const caregivers: { name: string; language: SpokenLanguage }[] = [
   { name: 'Priya Raman', language: 'ta-IN' },

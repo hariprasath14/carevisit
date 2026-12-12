@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
-import { healthSchema, type Health } from '@carevisit/shared';
+import { createApiClient } from '@carevisit/shared';
+import { getSession, signOut } from './session';
 
 /** On a real phone "localhost" is the phone itself, so use the computer running Expo. */
 function findApiUrl(): string {
@@ -8,10 +9,11 @@ function findApiUrl(): string {
   return `http://${host}:4000`;
 }
 
-export const apiUrl = findApiUrl();
-
-/** Reads the API health. A 503 still has a body, so it is not treated as a failure. */
-export async function getHealth(signal: AbortSignal): Promise<Health> {
-  const res = await fetch(`${apiUrl}/health`, { signal });
-  return healthSchema.parse(await res.json());
-}
+export const api = createApiClient({
+  baseUrl: findApiUrl(),
+  getToken: () => getSession()?.token ?? null,
+  onSignedOut: (token) => {
+    // Ignore a late answer that belongs to an earlier sign-in.
+    if (getSession()?.token === token) void signOut();
+  },
+});

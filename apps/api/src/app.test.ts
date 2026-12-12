@@ -3,7 +3,12 @@ import type { AddressInfo } from 'node:net';
 import { pino } from 'pino';
 import { afterEach, describe, expect, it } from 'vitest';
 import { healthSchema, type Health } from '@carevisit/shared';
+import { testDatabaseUrl } from '../test/test-db';
 import { createApp } from './app';
+import { createDb } from './db';
+
+// Connects only when a request needs it, which none of these do.
+const db = createDb(testDatabaseUrl());
 
 let server: Server | undefined;
 
@@ -11,6 +16,9 @@ async function start(checkHealth: () => Promise<Health>): Promise<string> {
   const app = createApp({
     logger: pino({ level: 'silent' }),
     webOrigins: ['http://localhost:5173'],
+    db,
+    jwtSecret: 'a made-up secret used only by the tests',
+    demoSignIn: false,
     checkHealth,
   });
   const running = app.listen(0);
