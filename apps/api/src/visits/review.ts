@@ -171,7 +171,11 @@ export async function getHistory(
 ): Promise<VisitHistory> {
   const visit = await db.visit.findFirst({
     where: { ...visitsFor(user), id: visitId },
-    include: { caregiver: true, events: true },
+    include: {
+      caregiver: true,
+      events: true,
+      notes: { where: { status: 'confirmed' }, include: { confirmedBy: true } },
+    },
   });
   if (!visit) throw new HttpError(404, 'This visit was not found');
   const changes = await db.auditLog.findMany({
@@ -185,6 +189,11 @@ export async function getHistory(
       by: visit.caregiver.name,
       distanceM: event.distanceM,
     })),
+    ...visit.notes.flatMap(({ confirmedAt, confirmedBy }): HistoryEntry[] =>
+      confirmedAt && confirmedBy
+        ? [{ type: 'note', at: confirmedAt.toISOString(), by: confirmedBy.name }]
+        : [],
+    ),
     ...changes.map(({ createdAt, actor, reason, before, after }) => ({
       type: APPROVED,
       at: createdAt.toISOString(),

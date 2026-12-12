@@ -5,6 +5,7 @@ import {
   serviceTypeSchema,
   visitStatusSchema,
 } from './enums';
+import { officeNoteSchema } from './notes';
 
 /** Query of every "visits on one day" request. Leave the date out for today. */
 export const visitDaySchema = z.object({ date: z.iso.date().optional() });
@@ -72,6 +73,8 @@ export const visitDetailSchema = boardVisitSchema.extend({
   reasonSent: z.boolean(),
   checks: visitCheckSchema.array(),
   tasks: visitTaskSchema.array(),
+  /** Null when there is no note. */
+  note: officeNoteSchema.nullable(),
 });
 export type VisitDetail = z.infer<typeof visitDetailSchema>;
 

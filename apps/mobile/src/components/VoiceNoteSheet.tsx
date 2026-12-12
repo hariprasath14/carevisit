@@ -1,14 +1,17 @@
 import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { colors, type VisitDetail } from '@carevisit/shared';
-import { useLanguage, useStrings } from '../i18n/use-strings';
+import { useStrings } from '../i18n/use-strings';
 import { useSessionState } from '../lib/session';
+import { useNoteReview } from '../lib/use-note-review';
 import { useRecorder, type RecorderState } from '../lib/use-recorder';
 import type { VoiceNote, VoiceNoteProblem, VoiceNoteStep } from '../lib/use-voice-note';
 import { firstName } from '../lib/visits';
 import { BottomSheet } from './BottomSheet';
 import { Button } from './Button';
-import { NoteText } from './NoteText';
+import { NoteReviewButtons, NoteReviewContent, NoteSaved } from './NoteReview';
+import { NoteDetails, NoteText } from './NoteText';
 import { Recorder } from './Recorder';
+import { SheetTitle } from './SheetTitle';
 import { Text } from './Text';
 
 const nothing = () => undefined;
@@ -21,12 +24,13 @@ function problemIn(step: VoiceNoteStep, recorder: RecorderState): VoiceNoteProbl
   return recorder === 'failed' ? 'recorder' : null;
 }
 
-/** The panel for a voice note: recording it, waiting for it, and reading the draft. */
+/** The panel for a voice note: recording it, waiting for it, and checking it. */
 export function VoiceNoteSheet({ visit, voiceNote }: { visit: VisitDetail; voiceNote: VoiceNote }) {
   const words = useStrings();
   const language = useSessionState().session?.user.caregiver?.spokenLanguage ?? 'en-US';
   const recorder = useRecorder(voiceNote.send);
   const step = voiceNote.step ?? { name: 'record' };
+  const review = useNoteReview(visit.id, 'note' in step ? step.note : null);
   const problem = problemIn(step, recorder.state);
   // After check-out nothing new can be recorded.
   const recordAgain = visit.checkedOutAt === null ? voiceNote.recordAgain : null;
@@ -46,7 +50,7 @@ export function VoiceNoteSheet({ visit, voiceNote }: { visit: VisitDetail; voice
         }
       >
         <View accessibilityRole="alert">
-          <Title>{words.noteProblems[problem].title}</Title>
+          <SheetTitle>{words.noteProblems[problem].title}</SheetTitle>
           <Text style={{ color: colors.soft, marginTop: 6, lineHeight: 24 }}>
             {words.noteProblems[problem].more}
           </Text>
@@ -55,19 +59,36 @@ export function VoiceNoteSheet({ visit, voiceNote }: { visit: VisitDetail; voice
     );
   }
 
-  if (step.name === 'read') {
+  if (step.name === 'check') {
+    // A tap beside the panel must not throw away typed words. Cancel does that.
+    const goBack = review.isChanged ? nothing : review.cancelChange;
+    return (
+      <BottomSheet
+        onClose={review.mode === 'check' ? voiceNote.close : goBack}
+        footer={<NoteReviewButtons review={review} />}
+      >
+        <NoteReviewContent note={step.note} review={review} onRecordAgain={recordAgain} />
+      </BottomSheet>
+    );
+  }
+
+  if (step.name === 'saved') {
+    if (review.isSaved) {
+      return (
+        <BottomSheet onClose={voiceNote.close}>
+          <NoteSaved onDone={voiceNote.close} />
+        </BottomSheet>
+      );
+    }
+    const leaveOut = step.note.concerns.flatMap(({ leftOut }, i) => (leftOut ? [i] : []));
     return (
       <BottomSheet
         onClose={voiceNote.close}
-        footer={
-          <>
-            <Button label={words.close} onPress={voiceNote.close} />
-            {recordAgain ? <Button quiet label={words.recordAgain} onPress={recordAgain} /> : null}
-          </>
-        }
+        footer={<Button label={words.close} onPress={voiceNote.close} />}
       >
-        <Title>{words.yourNote}</Title>
-        <NoteText note={step.note} />
+        <SheetTitle>{words.yourNote}</SheetTitle>
+        <NoteText note={step.note} leaveOut={leaveOut} />
+        <NoteDetails note={step.note} />
       </BottomSheet>
     );
   }
@@ -163,20 +184,6 @@ function ProblemButtons({
         </>
       );
   }
-}
-
-function Title({ children }: { children: string }) {
-  // Tamil and Hindi need more room for the same words.
-  const size = useLanguage() === 'en' ? 26 : 22;
-  return (
-    <Text
-      weight="semibold"
-      accessibilityRole="header"
-      style={{ fontSize: size, lineHeight: size * 1.35 }}
-    >
-      {children}
-    </Text>
-  );
 }
 
 const styles = StyleSheet.create({

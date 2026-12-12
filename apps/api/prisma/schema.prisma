@@ -272,6 +272,10 @@ model CareNote {
   englishNote       String?      @map("english_note")
   /// The same note in the caregiver's own language.
   localNote         String?      @map("local_note")
+  /// The caregiver's own words after they changed them. The transcript stays as it was.
+  changedNote       String?      @map("changed_note")
+  /// Goes up with every change, so nobody can save a version they have not seen.
+  revision          Int          @default(0)
   changeInCondition Boolean      @default(false) @map("change_in_condition")
   progress          NoteProgress @default(waiting)
   problem           NoteProblem?
@@ -304,6 +308,8 @@ model Concern {
   summary          String
   /// The caregiver's own words.
   quote            String
+  /// The part of the English note that says it, to highlight.
+  englishText      String?       @map("english_text")
   status           ConcernStatus @default(open)
   acknowledgedById String?       @map("acknowledged_by") @db.Uuid
   acknowledgedAt   DateTime?     @map("acknowledged_at") @db.Timestamptz(3)

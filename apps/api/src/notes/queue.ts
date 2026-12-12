@@ -2,6 +2,7 @@ import { fromPrisma, PgBoss } from 'pg-boss';
 import type { Logger } from 'pino';
 import type { Db } from '../db';
 import type { Prisma } from '../generated/prisma/client';
+import { HttpError } from '../http-error';
 import { processNote, type NoteTools } from './process';
 
 /** Puts a note in line to be worked on, as part of the transaction that saves it. */
@@ -52,7 +53,9 @@ export async function startNoteQueue(
 
   return {
     add: async (tx, noteId) => {
-      await boss.send(QUEUE, { noteId }, { singletonKey: noteId, db: fromPrisma(tx) });
+      const job = await boss.send(QUEUE, { noteId }, { singletonKey: noteId, db: fromPrisma(tx) });
+      // The last job for this note is still ending. Nothing is saved, so it can be sent again.
+      if (!job) throw new HttpError(409, 'This note is still being written');
     },
     stop: () => boss.stop({ graceful: true, timeout: 10_000 }),
   };

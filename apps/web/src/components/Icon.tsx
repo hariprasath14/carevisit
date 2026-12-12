@@ -8,6 +8,8 @@ const paths = {
   right: 'M9.5 5.5L16 12l-6.5 6.5',
   close: 'M6 6l12 12M18 6L6 18',
   done: 'M5.5 12.5l4.5 4.5 9-10',
+  play: 'M9 6.5v11l8.5-5.5z',
+  pause: 'M9 6.5v11M15 6.5v11',
   open: 'M6.5 12a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0-11 0',
 } as const;
 

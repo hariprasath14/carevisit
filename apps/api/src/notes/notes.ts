@@ -3,11 +3,13 @@ import {
   noteFieldsSchema,
   spokenLanguageSchema,
   suggestedConcernSchema,
+  type ChangeNote,
+  type ConfirmNote,
   type VisitNote,
 } from '@carevisit/shared';
 import type { SignedInUser } from '../auth/users';
 import type { Db } from '../db';
-import type { CareNote } from '../generated/prisma/client';
+import type { CareNote, Prisma } from '../generated/prisma/client';
 import { HttpError } from '../http-error';
 import { visitsFor } from '../visits/list';
 import { lockVisit } from '../visits/lock';
@@ -17,6 +19,10 @@ import type { AddToQueue } from './queue';
 /** Keeps the cost of the voice services in check. */
 export const NOTES_PER_DAY = 30;
 const DAY = 24 * 60 * 60_000;
+/** The same for changes to one note. */
+export const CHANGES_PER_NOTE = 20;
+
+const newestFirst = [{ createdAt: 'desc' }, { id: 'desc' }] as const;
 
 /** What the routes need to accept a recording. */
 export interface NoteIntake {
@@ -29,7 +35,8 @@ export const toVisitNote = (note: CareNote): VisitNote => ({
   language: spokenLanguageSchema.parse(note.language),
   progress: note.progress,
   problem: note.problem,
-  confirmed: note.status === 'confirmed',
+  confirmedAt: note.confirmedAt?.toISOString() ?? null,
+  revision: note.revision,
   transcript: note.transcript,
   fields: noteFieldsSchema.parse(note.fields ?? {}),
   englishNote: note.englishNote,
@@ -45,7 +52,7 @@ export async function getNote(
 ): Promise<VisitNote | null> {
   const visit = await db.visit.findFirst({
     where: { ...visitsFor(user), id: visitId },
-    select: { notes: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 1 } },
+    select: { notes: { orderBy: [...newestFirst], take: 1 } },
   });
   if (!visit) throw new HttpError(404, 'This visit was not found');
   const [note] = visit.notes;
@@ -84,6 +91,8 @@ export async function addNote(
     if (!visit.checkedInAt || visit.checkedOutAt) {
       throw new HttpError(409, 'Notes can only be recorded between check-in and check-out');
     }
+    const saved = await tx.careNote.count({ where: { agencyId, visitId, status: 'confirmed' } });
+    if (saved > 0) throw new HttpError(409, 'The note for this visit is already saved');
     const today = await tx.careNote.count({
       where: {
         agencyId,
@@ -121,4 +130,131 @@ export async function retryNote(
     if (count === 1) await addToQueue(tx, note.id);
     return toVisitNote(note);
   });
+}
+
+/**
+ * The caregiver's own note, held until the transaction ends so only one change happens at a time.
+ * Only the newest note of a visit counts.
+ */
+async function lockNote(
+  tx: Prisma.TransactionClient,
+  user: SignedInUser,
+  noteId: string,
+): Promise<CareNote> {
+  const mine = { agencyId: user.agencyId, id: noteId, visit: visitsFor(user) };
+  const found = await tx.careNote.findFirst({ where: mine, select: { visitId: true } });
+  if (!found) throw new HttpError(404, 'This note was not found');
+  const { visitId } = found;
+  await lockVisit(tx, user, visitId);
+  const note = await tx.careNote.findFirstOrThrow({
+    where: { agencyId: user.agencyId, visitId },
+    orderBy: [...newestFirst],
+  });
+  if (note.id !== noteId) throw new HttpError(409, 'There is a newer note for this visit');
+  return note;
+}
+
+/** Stops a change to something the caregiver has not seen. */
+function checkSeen(note: CareNote, revision: number): void {
+  if (note.progress !== 'ready') throw new HttpError(409, 'This note is still being written');
+  if (note.revision !== revision) throw new HttpError(409, 'This note has changed');
+}
+
+/**
+ * Changes a draft. New words in the caregiver's language go back to the AI for new English and
+ * a new look for worries. New English is kept as it was typed. The transcript never changes.
+ */
+export async function changeNote(
+  db: Db,
+  { addToQueue }: NoteIntake,
+  user: SignedInUser,
+  noteId: string,
+  change: ChangeNote,
+): Promise<VisitNote> {
+  return db.$transaction(async (tx) => {
+    const note = await lockNote(tx, user, noteId);
+    if (note.status === 'confirmed') throw new HttpError(409, 'This note is already saved');
+    checkSeen(note, change.revision);
+    if (note.revision >= CHANGES_PER_NOTE) throw new HttpError(429, 'Too many changes');
+    const { localNote, englishNote } = { localNote: null, englishNote: null, ...change };
+    const changed = await tx.careNote.update({
+      where: { agencyId_id: { agencyId: user.agencyId, id: noteId } },
+      data: {
+        revision: { increment: 1 },
+        ...(localNote === null
+          ? { englishNote }
+          : { localNote, changedNote: localNote, progress: 'waiting' }),
+      },
+    });
+    if (localNote !== null) await addToQueue(tx, noteId);
+    return toVisitNote(changed);
+  });
+}
+
+/**
+ * The caregiver says the note is right. Only now does the office get it, with the worries that
+ * were not taken off. Saving it twice changes nothing.
+ */
+export async function confirmNote(
+  db: Db,
+  user: SignedInUser,
+  noteId: string,
+  { revision, leaveOut }: ConfirmNote,
+): Promise<VisitNote> {
+  return db.$transaction(async (tx) => {
+    const note = await lockNote(tx, user, noteId);
+    if (note.status === 'confirmed') return toVisitNote(note);
+    checkSeen(note, revision);
+
+    const { agencyId } = user;
+    const suggested = toVisitNote(note).concerns.map((concern, i) => ({
+      ...concern,
+      leftOut: leaveOut.includes(i),
+    }));
+    const concerns = suggested.filter(({ leftOut }) => !leftOut);
+    const now = new Date();
+    const confirmed = await tx.careNote.update({
+      where: { agencyId_id: { agencyId, id: noteId } },
+      data: {
+        status: 'confirmed',
+        confirmedById: user.id,
+        confirmedAt: now,
+        suggestedConcerns: suggested,
+        changeInCondition: concerns.length > 0,
+      },
+    });
+    await tx.concern.createMany({
+      data: concerns.map(({ type, summary, quote, englishText }) => ({
+        agencyId,
+        visitId: note.visitId,
+        noteId,
+        type,
+        summary,
+        quote,
+        englishText,
+        createdAt: now,
+      })),
+    });
+    return toVisitNote(confirmed);
+  });
+}
+
+/** The recording of a confirmed note, for the office. */
+export async function readRecording(
+  db: Db,
+  { audio }: NoteIntake,
+  user: SignedInUser,
+  noteId: string,
+): Promise<{ bytes: Buffer; type: string }> {
+  const note = await db.careNote.findFirst({
+    where: {
+      agencyId: user.agencyId,
+      id: noteId,
+      status: 'confirmed',
+      visit: visitsFor(user),
+    },
+  });
+  if (!note?.audioKey) throw new HttpError(404, 'This recording was not found');
+  const type = note.audioKey.endsWith('.webm') ? 'audio/webm' : 'audio/mp4';
+  return { bytes: await audio.read(note.audioKey), type };
 }

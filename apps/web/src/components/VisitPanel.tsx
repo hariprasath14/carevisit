@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { todayIn, type VisitCheck, type VisitDetail } from '@carevisit/shared';
 import { api } from '../lib/api';
@@ -25,6 +25,8 @@ import { Button } from './Button';
 import { FrontDoor } from './FrontDoor';
 import { Icon } from './Icon';
 import { LoadProblem } from './LoadProblem';
+import { NoteSection } from './NoteSection';
+import { Fact, Heading, Small } from './PanelParts';
 import { StatusBadge } from './StatusBadge';
 
 /** One visit, sliding in from the right. Every page shares it. */
@@ -189,6 +191,9 @@ function Contents({ visit, timeZone }: { visit: VisitDetail; timeZone: string })
             </ul>
           </>
         ) : null}
+        {visit.note ? (
+          <NoteSection note={visit.note} caregiver={caregiver.name} timeZone={timeZone} />
+        ) : null}
         {checkedInAt ? <History visit={visit} timeZone={timeZone} /> : null}
       </div>
     </>
@@ -199,7 +204,7 @@ function Contents({ visit, timeZone }: { visit: VisitDetail; timeZone: string })
 function History({ visit, timeZone }: { visit: VisitDetail; timeZone: string }) {
   // Asked for again when the visit changes.
   const history = useQuery({
-    queryKey: ['history', visit.id, visit.checkedOutAt, visit.problems],
+    queryKey: ['history', visit.id, visit.checkedOutAt, visit.problems, visit.note?.status],
     queryFn: ({ signal }) => api.visitHistory(visit.id, signal),
   });
   if (!history.data) return null;
@@ -226,21 +231,6 @@ function History({ visit, timeZone }: { visit: VisitDetail; timeZone: string }) 
     </>
   );
 }
-
-const Heading = ({ children }: { children: ReactNode }) => (
-  <h3 className="mt-7 mb-2 text-base font-semibold">{children}</h3>
-);
-
-const Small = ({ children }: { children: ReactNode }) => (
-  <span className="block text-soft">{children}</span>
-);
-
-const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
-  <div className="grid grid-cols-[112px_minmax(0,1fr)] border-t border-hair py-[11px]">
-    <dt className="text-soft">{name}</dt>
-    <dd>{children}</dd>
-  </div>
-);
 
 /** Where the caregiver was, and why if they had to say. */
 function CheckPlace({ check, caregiver }: { check: VisitCheck; caregiver: string }) {

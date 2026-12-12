@@ -41,6 +41,7 @@ const visit = (changes: Partial<VisitDetail>): VisitDetail => ({
   reasonSent: false,
   checks: [check('check_in'), check('check_out')],
   tasks: [],
+  note: null,
   ...changes,
 });
 
@@ -93,6 +94,11 @@ describe('the history', () => {
       distanceM: 616.4,
     };
     expect(historyText(entry, timeZone)).toBe('Grace checked in, 616 m from the door');
+  });
+
+  it('tells when the note was saved', () => {
+    const entry: HistoryEntry = { type: 'note', at: at('09:50'), by: 'Grace Santos' };
+    expect(historyText(entry, timeZone)).toBe('Grace saved the note');
   });
 
   it('tells who changed what, and why', () => {

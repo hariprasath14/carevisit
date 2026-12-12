@@ -90,6 +90,7 @@ export function quickReasons(type: ExceptionType, visit: VisitDetail): string[] 
 
 /** One line of a visit's history. */
 export function historyText(entry: HistoryEntry, timeZone: string): string {
+  if (entry.type === 'note') return `${firstName(entry.by)} saved the note`;
   if (entry.type !== 'approved') {
     const did = entry.type === 'check_in' ? 'in' : 'out';
     return `${firstName(entry.by)} checked ${did}, ${distanceText(entry.distanceM)} from the door`;

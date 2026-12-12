@@ -73,7 +73,7 @@ export default function VisitScreen() {
         )}
         <View style={[styles.sheet, { paddingBottom: 40 }]}>
           {visit && justFinished ? (
-            <Summary visit={visit} timeZone={timeZone} />
+            <Summary visit={visit} timeZone={timeZone} voiceNote={voiceNote} />
           ) : visit ? (
             <Details visit={visit} timeZone={timeZone} voiceNote={voiceNote} />
           ) : (
@@ -91,8 +91,8 @@ export default function VisitScreen() {
           visit={visit}
           timeZone={timeZone}
           onCheckIn={check.checkIn}
-          needsNote={voiceNote.isNeeded}
-          onRecord={voiceNote.open}
+          noteToDo={voiceNote.toDo}
+          onNote={voiceNote.open}
           onCheckOut={check.checkOut}
         />
       ) : null}
@@ -195,13 +195,13 @@ function Details({ visit, timeZone, voiceNote }: DetailsProps) {
           <PlainTask key={task.id} task={task} finished={checkedOutAt !== null} />
         ))
       )}
-      <NoteRow voiceNote={voiceNote} />
+      <NoteRow voiceNote={voiceNote} timeZone={timeZone} />
     </>
   );
 }
 
 /** What the caregiver did, right after checking out. */
-function Summary({ visit, timeZone }: { visit: VisitDetail; timeZone: string }) {
+function Summary({ visit, timeZone, voiceNote }: DetailsProps) {
   const words = useStrings();
   const language = useLanguage();
   const { client, checkedInAt, checkedOutAt, tasks } = visit;
@@ -224,6 +224,7 @@ function Summary({ visit, timeZone }: { visit: VisitDetail; timeZone: string }) 
       {visit.reasonSent ? (
         <Text style={{ fontSize: 17, marginTop: 14 }}>{words.reasonSent}</Text>
       ) : null}
+      <NoteRow voiceNote={voiceNote} timeZone={timeZone} />
     </View>
   );
 }

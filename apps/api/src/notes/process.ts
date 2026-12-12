@@ -2,7 +2,7 @@ import { spokenLanguageSchema, type NoteProblem } from '@carevisit/shared';
 import type { Db } from '../db';
 import type { AudioStore } from './audio-store';
 import type { NoteWriter, Transcriber } from './services';
-import { BadNoteError, writeNote } from './write-note';
+import { BadNoteError, withOneNote, withOwnWords, writeNote } from './write-note';
 
 export interface NoteTools {
   audio: AudioStore;
@@ -11,7 +11,7 @@ export interface NoteTools {
 }
 
 /**
- * Turns one recording into a draft note. Throws when a service failed and trying later may help.
+ * Turns one recording into a draft note, or the caregiver's changed words into a new one. Throws when a service failed and trying later may help.
  * On the last try it saves the failure instead, so the caregiver is told.
  */
 export async function processNote(
@@ -48,7 +48,11 @@ export async function processNote(
       // Kept at once, so a later problem does not lose it or pay for it twice.
       await db.careNote.update({ where, data: { transcript, model: transcriber.name } });
     }
-    const written = await writeNote(writer, transcript, language);
+    const { changedNote } = note;
+    const answer = await writeNote(writer, changedNote ?? transcript, language);
+    const own = changedNote === null ? answer : withOwnWords(answer, changedNote);
+    const written = language === 'en-US' ? withOneNote(own) : own;
+    const model = note.model ?? transcriber.name;
     await db.careNote.update({
       where,
       data: {
@@ -58,7 +62,8 @@ export async function processNote(
         localNote: written.localNote,
         changeInCondition: written.concerns.length > 0,
         suggestedConcerns: written.concerns,
-        model: [note.model ?? transcriber.name, writer.name].join(' + '),
+        // A changed note is written again by the same writer.
+        model: model.endsWith(writer.name) && changedNote ? model : `${model} + ${writer.name}`,
       },
     });
   } catch (error) {

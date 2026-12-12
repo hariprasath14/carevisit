@@ -7,7 +7,13 @@ interface DemoNote {
   local: string;
   transcript: string;
   fields: NoteFields;
-  concern?: { type: ConcernType; summary: string; quote: string };
+  concern?: {
+    type: ConcernType;
+    summary: string;
+    quote: string;
+    noteText: string;
+    englishText: string;
+  };
 }
 
 /**
@@ -58,6 +64,8 @@ export const visits: DemoVisit[] = [
         type: 'pain',
         summary: 'Pain in the left leg',
         quote: 'இடது கால் வலிக்கிறது என்று சொன்னார்',
+        noteText: 'இடது கால் வலிப்பதாகச் சொன்னார்.',
+        englishText: 'He said his left leg hurts.',
       },
     },
   },
@@ -165,6 +173,8 @@ export const visits: DemoVisit[] = [
         type: 'eating_less',
         summary: 'Eating less than usual',
         quote: 'Solo comió un poco de sopa y dijo que no tenía hambre',
+        noteText: 'Solo comió un poco de sopa y dijo que no tenía hambre.',
+        englishText: 'She ate only a little soup and said she was not hungry.',
       },
     },
   },

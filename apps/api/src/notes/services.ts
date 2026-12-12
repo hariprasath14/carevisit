@@ -35,6 +35,7 @@ export const writtenNoteSchema = z.strictObject({
       summary: z.string().describe('In English, a few words.'),
       quote: z.string(),
       noteText: z.string(),
+      englishText: z.string(),
     }),
   ),
 });

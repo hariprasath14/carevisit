@@ -13,6 +13,8 @@ export const colors = {
   white: '#ffffff',
   alert: '#a8321a',
   alertFill: '#ffe3da',
+  /** Behind the words of a note that are a worry. */
+  worry: '#ffd98a',
   review: '#7d4b00',
   reviewFill: '#fff0d6',
 } as const;

@@ -6,7 +6,13 @@ import {
   type CheckResult,
   type ReasonNeeded,
 } from './checks';
-import { visitNoteResponseSchema, type Recording, type VisitNote } from './notes';
+import {
+  visitNoteResponseSchema,
+  type ChangeNote,
+  type ConfirmNote,
+  type Recording,
+  type VisitNote,
+} from './notes';
 import {
   reviewQueueSchema,
   visitHistorySchema,
@@ -108,6 +114,12 @@ export interface ApiClient {
   sendNote: (visitId: string, recording: Recording) => Promise<VisitNote | null>;
   /** Works on a failed note again, from the recording the server kept. */
   retryNote: (noteId: string) => Promise<VisitNote | null>;
+  /** Both answer 409 when the note was changed or saved since it was loaded. */
+  changeNote: (noteId: string, body: ChangeNote) => Promise<VisitNote | null>;
+  /** Saves the note for the office. After that it cannot be changed. */
+  confirmNote: (noteId: string, body: ConfirmNote) => Promise<VisitNote | null>;
+  /** The recording of a confirmed note. Office only. */
+  noteRecording: (noteId: string, signal?: AbortSignal) => Promise<Blob>;
   /** The whole agency's visits on one day. Office only. Leave the date out for today. */
   board: (options?: { date?: string; signal?: AbortSignal }) => Promise<Board>;
   /** Every visit with an open problem, on any day. Office only, like the two below. */
@@ -118,11 +130,10 @@ export interface ApiClient {
 
 /** The one place both apps talk to the API. Every answer is checked before it is used. */
 export function createApiClient({ baseUrl, getToken, onSignedOut }: ApiClientOptions): ApiClient {
-  async function request<T>(
+  async function send(
     path: string,
-    schema: z.ZodType<T>,
     { method = 'GET', body, file, signal }: RequestOptions = {},
-  ): Promise<T> {
+  ): Promise<Response> {
     const token = getToken();
     const headers: Record<string, string> = {};
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -147,7 +158,15 @@ export function createApiClient({ baseUrl, getToken, onSignedOut }: ApiClientOpt
       const details: unknown = await res.json().catch(() => undefined);
       throw new ApiError(res.status, `The API answered ${res.status}`, details);
     }
-    return schema.parse(await res.json());
+    return res;
+  }
+
+  async function request<T>(
+    path: string,
+    schema: z.ZodType<T>,
+    options?: RequestOptions,
+  ): Promise<T> {
+    return schema.parse(await (await send(path, options)).json());
   }
 
   return {
@@ -185,6 +204,17 @@ export function createApiClient({ baseUrl, getToken, onSignedOut }: ApiClientOpt
       ).note,
     retryNote: async (noteId) =>
       (await request(`/notes/${noteId}/retry`, visitNoteResponseSchema, { method: 'POST' })).note,
+    changeNote: async (noteId, body) =>
+      (await request(`/notes/${noteId}`, visitNoteResponseSchema, { method: 'PATCH', body })).note,
+    confirmNote: async (noteId, body) =>
+      (
+        await request(`/notes/${noteId}/confirm`, visitNoteResponseSchema, {
+          method: 'POST',
+          body,
+        })
+      ).note,
+    noteRecording: async (noteId, signal) =>
+      (await send(`/notes/${noteId}/audio`, signal ? { signal } : {})).blob(),
     board: ({ date, signal } = {}) =>
       request(`/board${date ? `?date=${date}` : ''}`, boardSchema, signal ? { signal } : {}),
     reviewQueue: (signal) => request('/review', reviewQueueSchema, signal ? { signal } : {}),

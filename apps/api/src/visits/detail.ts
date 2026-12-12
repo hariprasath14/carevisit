@@ -1,4 +1,10 @@
-import type { VisitDetail, VisitTask } from '@carevisit/shared';
+import {
+  noteFieldsSchema,
+  spokenLanguageSchema,
+  type OfficeNote,
+  type VisitDetail,
+  type VisitTask,
+} from '@carevisit/shared';
 import type { SignedInUser } from '../auth/users';
 import type { Db } from '../db';
 import type { Prisma, VisitTask as TaskRow } from '../generated/prisma/client';
@@ -16,9 +22,41 @@ export const visitDetails = {
   ...summaryDetails,
   tasks: { orderBy: { position: 'asc' } },
   events: { orderBy: { serverTime: 'asc' } },
+  // Only the newest note of a visit counts.
+  notes: {
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: 1,
+    include: { confirmedBy: true, concerns: { orderBy: { id: 'asc' } } },
+  },
 } satisfies Prisma.VisitInclude;
 
 type DetailRow = Prisma.VisitGetPayload<{ include: typeof visitDetails }>;
+
+/** What the office may know about a note. Nothing of a draft leaves this function. */
+function toOfficeNote(note: DetailRow['notes'][number] | undefined): OfficeNote | null {
+  if (!note) return null;
+  const { confirmedAt, confirmedBy, englishNote, transcript } = note;
+  if (!confirmedAt || !confirmedBy || englishNote === null || transcript === null) {
+    return { status: 'draft' };
+  }
+  return {
+    status: 'confirmed',
+    id: note.id,
+    language: spokenLanguageSchema.parse(note.language),
+    englishNote,
+    fields: noteFieldsSchema.parse(note.fields ?? {}),
+    concerns: note.concerns.map(({ type, summary, englishText }) => ({
+      type,
+      summary,
+      englishText,
+    })),
+    transcript,
+    changedNote: note.changedNote,
+    hasRecording: note.audioKey !== null,
+    confirmedBy: confirmedBy.name,
+    confirmedAt: confirmedAt.toISOString(),
+  };
+}
 
 /** One visit, if this person may see it. Someone else's visit looks like one that does not exist. */
 export async function getVisit(
@@ -55,6 +93,7 @@ export function toVisitDetail(visit: DetailRow, now: Date): VisitDetail {
       reasonComment: event.reasonComment,
     })),
     tasks: visit.tasks.map(toTask),
+    note: toOfficeNote(visit.notes[0]),
   };
 }
 

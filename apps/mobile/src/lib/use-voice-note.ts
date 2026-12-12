@@ -16,10 +16,14 @@ export type VoiceNoteStep =
   | { name: 'record' }
   | { name: 'sending' }
   | { name: 'writing' }
-  | { name: 'read'; note: VisitNote }
+  | { name: 'check'; note: VisitNote }
+  | { name: 'saved'; note: VisitNote; at: string }
   | { name: 'problem'; problem: SendProblem | NoteProblem };
 
-/** One visit's voice note, from the recording to the draft. */
+/** Record a note, or check the draft. Null when nothing is left to do now. */
+export type NoteToDo = 'record' | 'check' | null;
+
+/** One visit's voice note, from the recording to the saved note. */
 export function useVoiceNote(visitId: string, hasStarted: boolean) {
   const { data: note } = useNote(visitId, hasStarted);
   const sending = useSendNote(visitId);
@@ -33,18 +37,22 @@ export function useVoiceNote(visitId: string, hasStarted: boolean) {
     if (isAgain) return { name: 'record' };
     if (sending.unsent) return { name: 'problem', problem: sendProblem(sending.error) };
     if (!note) return null;
-    if (note.progress === 'ready') return { name: 'read', note };
+    if (note.confirmedAt) return { name: 'saved', note, at: note.confirmedAt };
+    if (note.progress === 'ready') return { name: 'check', note };
     if (retrying.isPending || isBeingWritten(note)) return { name: 'writing' };
     const problem = retrying.error ? sendProblem(retrying.error) : (note.problem ?? 'service');
     return { name: 'problem', problem };
   };
 
+  const step = stepNow();
+  const toDo: NoteToDo =
+    step?.name === 'check' ? 'check' : !note && !sending.unsent ? 'record' : null;
   return {
     isOpen,
     /** Null while there is no note at all. */
-    step: stepNow(),
-    /** True when the caregiver still has to record one. */
-    isNeeded: !note && !sending.unsent,
+    step,
+    /** What the caregiver still has to do for it. */
+    toDo,
     open: () => {
       setIsOpen(true);
     },

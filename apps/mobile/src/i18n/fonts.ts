@@ -13,7 +13,7 @@ import {
   InstrumentSans_500Medium,
   InstrumentSans_600SemiBold,
 } from '@expo-google-fonts/instrument-sans';
-import type { AppLanguage } from '@carevisit/shared';
+import type { AppLanguage, SpokenLanguage } from '@carevisit/shared';
 
 /** Loaded once when the app opens. */
 export const fontFiles = {
@@ -48,3 +48,7 @@ export const fonts: Record<AppLanguage, Record<FontWeight, keyof typeof fontFile
     semibold: 'AnekDevanagari_600SemiBold',
   },
 };
+
+/** The app language whose font has the letters of a spoken language. */
+export const fontFor = (language: SpokenLanguage): AppLanguage =>
+  language === 'ta-IN' ? 'ta' : language === 'hi-IN' ? 'hi' : 'en';

@@ -225,6 +225,7 @@ export async function seedDemo(db: Db, options: DemoOptions, reset = false): Pro
               englishNote: note.english,
               localNote: note.local,
               changeInCondition: Boolean(concern),
+              suggestedConcerns: concern ? [concern] : [],
               model: 'demo',
               progress: 'ready',
               status: 'confirmed',
@@ -234,8 +235,18 @@ export async function seedDemo(db: Db, options: DemoOptions, reset = false): Pro
             },
           });
           if (concern) {
+            const { type, summary, quote, englishText } = concern;
             await tx.concern.create({
-              data: { agencyId, visitId, noteId, ...concern, createdAt: at(confirmedAt) },
+              data: {
+                agencyId,
+                visitId,
+                noteId,
+                type,
+                summary,
+                quote,
+                englishText,
+                createdAt: at(confirmedAt),
+              },
             });
           }
         }

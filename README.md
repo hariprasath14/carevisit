@@ -4,7 +4,7 @@ A home care aide checks in at the client's door by GPS, speaks the visit note in
 
 This is a portfolio project. All people, addresses and visits are made up.
 
-**Status:** the base setup, database, sign-in, today's visits, check-in and check-out, the office board, reviewing problems, and recording a voice note are done. Confirming the note comes next.
+**Status:** the base setup, database, sign-in, today's visits, check-in and check-out, the office board, reviewing problems, and voice notes that the caregiver checks and saves are done. The list of concerns for the office comes next.
 
 ## What is inside
 
@@ -102,7 +102,8 @@ During a visit the caregiver taps **Record a note** and speaks for up to a minut
 
 - The AI may only use what was said. The server checks its answer: it must follow a fixed form, and every worry must quote words that are really in the text.
 - The AI can still misunderstand, above all everyday speech, so the caregiver reads the note in their own language first.
-- The result is a draft. The office cannot see it.
+- The caregiver can change the note, take off a worry that is not right, and then save it. New words get new English, and the caregiver checks it again.
+- Until it is saved, the office sees only that a note is not confirmed yet. After that it gets the note, the original words and the recording, and nobody can change them.
 - The work runs in the background and is tried again if a service does not answer. If it still fails, the recording is kept and the caregiver can try again.
 - Without a connection, the recording waits on the phone while the app is open.
 - Recordings are kept in `storage/audio`, which is never committed. `pnpm db:reset` does not remove them, so delete that folder yourself if you recorded your own voice.

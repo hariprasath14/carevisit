@@ -170,7 +170,7 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | 7. Live board (built 12 December 2026) | Timeline, map, visit panel and a 10-second check for news | A phone check-in appears without a refresh |
 | 8. Exceptions and audit (built 12 December 2026) | Approve or correct with a reason, full history | Every change shows who, what and why |
 | 9. Voice note (built 12 December 2026) | Record, upload, queue, transcribe, English note | A recording becomes a draft note |
-| 10. Review and confirm | Note in the caregiver's language, English version, original transcript, editing | Nothing is final until the caregiver confirms |
+| 10. Review and confirm (built 12 December 2026) | Note in the caregiver's language, English version, original transcript, editing | Nothing is final until the caregiver confirms |
 | 11. Concerns feed | Flagged changes, acknowledge button | "Pain in the leg" appears for the office |
 | 12. Visit detail and exports | Six EVV data points, CSV/JSON, timesheets | The export matches the visit |
 | 13. Dev deployment | Lightsail, Supabase, S3, Netlify, domain | The full flow works online |
@@ -194,6 +194,11 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | Speech to text | ElevenLabs Scribe v3 instead of Whisper or Amazon Transcribe. On three real Tamil recordings (12 December 2026), Whisper wrote nonsense and Scribe v3 wrote what was said. The free plan covers about 4.5 hours a month, without a commercial licence; after that, $0.20 an hour |
 | A made-up worry | Refused: the quoted words must be in the transcript. The AI is asked once more, then the note fails and the recording is kept |
 | Recording again | Makes a new draft. The old recording is kept, and only the newest note counts |
+| Changing a note | New words in the caregiver's language always get new English and a new look for worries. The English can also be changed alone. The recording and the first text stay as they were |
+| A worry that is not right | The caregiver can take it off. The office is not told, but it stays on record as taken off |
+| Saving a note | Can wait until after check-out. A saved note cannot be changed, and no new one can be recorded. Until then the office sees only that it is not confirmed |
+| English speakers | Check the same words the office reads, because there is nothing to translate |
+| Changes per note | 20 |
 | Recordings per day | 30 for each caregiver |
 | Open exception during a visit | Stays `in_progress` with a warning badge; becomes `exception` at check-out |
 | Resolving an exception | Recomputes the status instead of always setting `done` |
@@ -243,7 +248,7 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 - [ ] **Translations:** have a fluent reader check the Tamil and Hindi labels.
 - [x] **Design approval:** phone app (`carevisit-mobile.html`) and dashboard (`carevisit-dashboard.html`) approved on 12 December 2026. `carevisit-design.html` is the old, rejected version.
 - [ ] **Phone door picture (decide later):** suggested change is to replace the person and the cat with a warm hallway, as the dashboard already does. The app is built with the hallway for now, and the mockup still shows the person and the cat.
-- [ ] **Edited notes:** when a caregiver edits the note in their language, regenerate the English version before they confirm.
+- [x] **Edited notes:** when a caregiver edits the note in their language, the English is written again before they confirm (step 10).
 - [x] **Project folder:** chosen; the code is in this repository.
 - [x] **Real phone:** checked in and out at a real place with Expo Go on Android (12 December 2026).
 - [x] **Map at check-in and check-out:** a real OpenStreetMap map with the door, the check-in area and the caregiver, free and without a key. The drawing shows when the map cannot load.

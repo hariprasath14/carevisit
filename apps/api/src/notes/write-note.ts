@@ -33,6 +33,10 @@ const plain = (text: string): string =>
 const says = (text: string, words: string): boolean =>
   plain(words) !== '' && ` ${plain(text)} `.includes(` ${plain(words)} `);
 
+/** The first of these texts that the note really holds, letter by letter. */
+const partOf = (note: string, ...texts: (string | null)[]): string | null =>
+  texts.find((text) => text && note.includes(text)) ?? null;
+
 /** The office reads English, so these parts may not be in the caregiver's own script. */
 const otherScript = /[\p{Script=Tamil}\p{Script=Devanagari}]/u;
 
@@ -53,14 +57,33 @@ export function checkNote(answer: unknown, transcript: string): CheckedNote | st
   const mentioned = Object.entries(said).filter(([, value]) => value?.trim());
   return {
     fields: noteFieldsSchema.parse(Object.fromEntries(mentioned)),
-    concerns: concerns.map(({ noteText, ...concern }) => ({
+    concerns: concerns.map(({ noteText, englishText, ...concern }) => ({
       ...concern,
-      noteText: noteText && localNote.includes(noteText) ? noteText : null,
+      noteText: partOf(localNote, noteText),
+      englishText: partOf(englishNote, englishText),
+      leftOut: false,
     })),
     englishNote: englishNote.trim(),
     localNote: localNote.trim(),
   };
 }
+
+/** Puts the caregiver's own changed words back, exactly as they typed them. */
+export const withOwnWords = (written: CheckedNote, localNote: string): CheckedNote => ({
+  ...written,
+  localNote,
+  concerns: written.concerns.map((concern) => ({
+    ...concern,
+    noteText: partOf(localNote, concern.noteText, concern.quote),
+  })),
+});
+
+/** An English speaker checks the very words the office will read. */
+export const withOneNote = (written: CheckedNote): CheckedNote => ({
+  ...written,
+  englishNote: written.localNote,
+  concerns: written.concerns.map((concern) => ({ ...concern, englishText: concern.noteText })),
+});
 
 /** Asks the AI for the note, and once more if the first answer cannot be used. */
 export async function writeNote(

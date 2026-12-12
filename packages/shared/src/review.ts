@@ -50,6 +50,7 @@ export const visitHistorySchema = z.object({
         by: z.string(),
         distanceM: z.number(),
       }),
+      z.object({ type: z.literal('note'), at: z.iso.datetime(), by: z.string() }),
       z.object({
         type: z.literal('approved'),
         at: z.iso.datetime(),

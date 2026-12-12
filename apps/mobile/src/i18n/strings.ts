@@ -1,5 +1,12 @@
-import type { AppLanguage, ReasonCode, ServiceType, SpokenLanguage } from '@carevisit/shared';
+import type {
+  AppLanguage,
+  ConcernType,
+  ReasonCode,
+  ServiceType,
+  SpokenLanguage,
+} from '@carevisit/shared';
 import type { CheckProblem } from '../lib/use-check';
+import type { ReviewProblem } from '../lib/use-note-review';
 import type { VoiceNoteProblem } from '../lib/use-voice-note';
 
 /** "40 m", or "1.2 km" from a kilometre up. */
@@ -98,9 +105,26 @@ export interface Strings {
   sendingNote: string;
   writingNote: string;
   yourNote: string;
-  readNote: string;
+  checkYourNote: string;
+  isItRight: string;
+  officeWillKnow: string;
+  concerns: Record<ConcernType, string>;
+  notRight: string;
+  /** For a worry the caregiver took off. */
+  willNotBeSent: (concern: string) => string;
+  undo: string;
+  saveNote: string;
+  changeIt: string;
+  changeYourNote: string;
+  englishWillMatch: string;
+  changeEnglish: string;
+  onlyEnglish: string;
+  doneChanging: string;
+  noteNotSaved: Record<ReviewProblem, string>;
+  noteSaved: string;
+  savedForOffice: string;
+  dayAndTime: (day: string, time: string) => string;
   noteNotFinished: string;
-  noteIsDraft: string;
   noteInEnglish: string;
   whatYouSaid: string;
   recordAgain: string;
@@ -245,9 +269,35 @@ const en: Strings = {
   sendingNote: 'Sending',
   writingNote: 'Writing it down',
   yourNote: 'Your note',
-  readNote: 'Read your note',
+  checkYourNote: 'Check your note',
+  isItRight: 'Did we get that right?',
+  officeWillKnow: 'The office will be told about:',
+  concerns: {
+    pain: 'Pain',
+    fall: 'A fall',
+    confusion: 'Confusion',
+    eating_less: 'Eating less',
+    other: 'Something else',
+  },
+  notRight: 'Not right',
+  willNotBeSent: (concern) => `${concern}. Will not be sent`,
+  undo: 'Undo',
+  saveNote: 'Yes, save it',
+  changeIt: 'Change it',
+  changeYourNote: 'Change your note',
+  englishWillMatch: 'We will update the English to match, then you can check it again.',
+  changeEnglish: 'Change the English',
+  onlyEnglish: 'Your own words stay as they are.',
+  doneChanging: 'Done changing',
+  noteNotSaved: {
+    offline: 'No connection. Check your internet and try again.',
+    not_saved: 'That was not saved. Try again.',
+    changed: 'Your note has changed. Read it again before you save it.',
+  },
+  noteSaved: 'Note saved',
+  savedForOffice: 'Saved for the office',
+  dayAndTime: (day, time) => `${day} at ${time}`,
   noteNotFinished: 'Your note is not finished',
-  noteIsDraft: 'This is a draft. The office cannot see it yet.',
   noteInEnglish: 'In English, for the office',
   whatYouSaid: 'What you said',
   recordAgain: 'Record again',
@@ -275,7 +325,7 @@ const en: Strings = {
     },
     service: {
       title: 'We could not write your note',
-      more: 'Your recording is safe. Try again in a minute.',
+      more: 'What you said is safe. Try again in a minute.',
     },
   },
   doneAt: (name) => `All done at ${name}’s`,
@@ -422,9 +472,35 @@ const ta: Strings = {
   sendingNote: 'அனுப்புகிறோம்',
   writingNote: 'எழுதுகிறோம்',
   yourNote: 'உங்கள் குறிப்பு',
-  readNote: 'உங்கள் குறிப்பைப் படிக்கவும்',
+  checkYourNote: 'குறிப்பைச் சரிபாருங்கள்',
+  isItRight: 'இது சரியாக உள்ளதா?',
+  officeWillKnow: 'அலுவலகத்துக்குத் தெரிவிக்கப்படுவது:',
+  concerns: {
+    pain: 'வலி',
+    fall: 'விழுந்தது',
+    confusion: 'குழப்பம்',
+    eating_less: 'குறைவாகச் சாப்பிடுவது',
+    other: 'வேறு மாற்றம்',
+  },
+  notRight: 'சரியில்லை',
+  willNotBeSent: (concern) => `${concern}. அனுப்பப்படாது`,
+  undo: 'திரும்பச் சேர்',
+  saveNote: 'சரி, சேமி',
+  changeIt: 'மாற்று',
+  changeYourNote: 'குறிப்பை மாற்றுங்கள்',
+  englishWillMatch: 'ஆங்கிலக் குறிப்பையும் அதற்கேற்ப மாற்றுவோம். பிறகு மீண்டும் சரிபார்க்கலாம்.',
+  changeEnglish: 'ஆங்கிலக் குறிப்பை மாற்று',
+  onlyEnglish: 'உங்கள் சொந்த வார்த்தைகள் அப்படியே இருக்கும்.',
+  doneChanging: 'மாற்றி முடித்தேன்',
+  noteNotSaved: {
+    offline: 'இணைப்பு இல்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலவும்.',
+    not_saved: 'சேமிக்கப்படவில்லை. மீண்டும் முயலவும்.',
+    changed: 'உங்கள் குறிப்பு மாறியுள்ளது. மீண்டும் படித்த பிறகு சேமிக்கவும்.',
+  },
+  noteSaved: 'குறிப்பு சேமிக்கப்பட்டது',
+  savedForOffice: 'அலுவலகத்துக்குச் சேமிக்கப்பட்டது',
+  dayAndTime: (day, time) => `${day}, ${time}`,
   noteNotFinished: 'உங்கள் குறிப்பு முடியவில்லை',
-  noteIsDraft: 'இது வரைவு மட்டுமே. அலுவலகத்தால் இதை இன்னும் பார்க்க முடியாது.',
   noteInEnglish: 'அலுவலகத்துக்கு, ஆங்கிலத்தில்',
   whatYouSaid: 'நீங்கள் சொன்னது',
   recordAgain: 'மீண்டும் பேசுங்கள்',
@@ -452,7 +528,7 @@ const ta: Strings = {
     },
     service: {
       title: 'உங்கள் குறிப்பை எழுத முடியவில்லை',
-      more: 'உங்கள் பதிவு பத்திரமாக உள்ளது. ஒரு நிமிடம் கழித்து மீண்டும் முயலவும்.',
+      more: 'நீங்கள் சொன்னது பத்திரமாக உள்ளது. ஒரு நிமிடம் கழித்து மீண்டும் முயலவும்.',
     },
   },
   doneAt: (name) => `${name} வீட்டு வருகை முடிந்தது`,
@@ -594,9 +670,35 @@ const hi: Strings = {
   sendingNote: 'भेज रहे हैं',
   writingNote: 'लिख रहे हैं',
   yourNote: 'आपका नोट',
-  readNote: 'अपना नोट पढ़ें',
+  checkYourNote: 'अपना नोट जाँचें',
+  isItRight: 'क्या यह सही है?',
+  officeWillKnow: 'ऑफ़िस को इसकी जानकारी दी जाएगी:',
+  concerns: {
+    pain: 'दर्द',
+    fall: 'गिरना',
+    confusion: 'उलझन',
+    eating_less: 'कम खाना',
+    other: 'कोई और बदलाव',
+  },
+  notRight: 'सही नहीं है',
+  willNotBeSent: (concern) => `${concern}। नहीं भेजा जाएगा`,
+  undo: 'वापस जोड़ें',
+  saveNote: 'हाँ, सेव करें',
+  changeIt: 'बदलें',
+  changeYourNote: 'अपना नोट बदलें',
+  englishWillMatch: 'अंग्रेज़ी नोट भी इसी के अनुसार बदलेगा। फिर आप उसे दोबारा जाँच सकते हैं।',
+  changeEnglish: 'अंग्रेज़ी नोट बदलें',
+  onlyEnglish: 'आपके अपने शब्द वैसे ही रहेंगे।',
+  doneChanging: 'बदलाव पूरा',
+  noteNotSaved: {
+    offline: 'कनेक्शन नहीं है। इंटरनेट जाँचें और फिर कोशिश करें।',
+    not_saved: 'सेव नहीं हुआ। फिर कोशिश करें।',
+    changed: 'आपका नोट बदल गया है। सेव करने से पहले इसे फिर से पढ़ें।',
+  },
+  noteSaved: 'नोट सेव हो गया',
+  savedForOffice: 'ऑफ़िस के लिए सेव हो गया',
+  dayAndTime: (day, time) => `${day}, ${time}`,
   noteNotFinished: 'आपका नोट पूरा नहीं हुआ',
-  noteIsDraft: 'यह अभी ड्राफ़्ट है। ऑफ़िस इसे अभी नहीं देख सकता।',
   noteInEnglish: 'ऑफ़िस के लिए, अंग्रेज़ी में',
   whatYouSaid: 'आपने जो कहा',
   recordAgain: 'फिर से रिकॉर्ड करें',
@@ -624,7 +726,7 @@ const hi: Strings = {
     },
     service: {
       title: 'आपका नोट नहीं लिखा जा सका',
-      more: 'आपकी रिकॉर्डिंग सुरक्षित है। एक मिनट बाद फिर कोशिश करें।',
+      more: 'आपने जो कहा वह सुरक्षित है। एक मिनट बाद फिर कोशिश करें।',
     },
   },
   doneAt: (name) => `${name} के यहाँ काम पूरा हुआ`,

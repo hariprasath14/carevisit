@@ -17,6 +17,7 @@ const good: WrittenNote = {
       summary: 'Pain in the left leg',
       quote: 'le duele la pierna izquierda',
       noteText: 'Le duele la pierna.',
+      englishText: 'The left leg hurts.',
     },
   ],
   englishNote: 'Ate half. The left leg hurts.',
@@ -62,9 +63,13 @@ describe('checking the AI’s note', () => {
   });
 
   it('drops a highlight that is not in the note', () => {
-    const concerns = good.concerns.map((concern) => ({ ...concern, noteText: 'Something else' }));
+    const concerns = good.concerns.map((concern) => ({
+      ...concern,
+      noteText: 'Something else',
+      englishText: 'Something else',
+    }));
     expect(checkNote({ ...good, concerns }, spoken)).toMatchObject({
-      concerns: [{ noteText: null }],
+      concerns: [{ noteText: null, englishText: null }],
     });
   });
 });
@@ -91,6 +96,7 @@ describe('asking the AI', () => {
       const note = await writeNote(createFakeWriter(0), text, language);
       expect(note.concerns).toHaveLength(1);
       expect(note.concerns[0]?.noteText).not.toBeNull();
+      expect(note.concerns[0]?.englishText).not.toBeNull();
     },
   );
 });

@@ -13,6 +13,7 @@ import {
 import { useStrings } from '../i18n/use-strings';
 import { COLUMN, GUTTER } from '../lib/layout';
 import { useNow } from '../lib/use-now';
+import type { NoteToDo } from '../lib/use-voice-note';
 import { firstName, isFinished, useVisits } from '../lib/visits';
 import { Button } from './Button';
 import { Text } from './Text';
@@ -21,9 +22,9 @@ interface VisitActionsProps {
   visit: VisitDetail;
   timeZone: string;
   onCheckIn: () => void;
-  /** True while there is no note yet. Recording one is then the main button. */
-  needsNote: boolean;
-  onRecord: () => void;
+  /** What is still to do for the note. That is then the main button. */
+  noteToDo: NoteToDo;
+  onNote: () => void;
   /** Gets the number of tasks that are not ticked yet. */
   onCheckOut: (unticked: number) => void;
 }
@@ -33,21 +34,28 @@ export function VisitActions({
   visit,
   timeZone,
   onCheckIn,
-  needsNote,
-  onRecord,
+  noteToDo,
+  onNote,
   onCheckOut,
 }: VisitActionsProps) {
   const words = useStrings();
   const now = useNow();
-  if (visit.checkedOutAt) return null;
+  const noteButton = noteToDo ? (
+    <Button
+      label={noteToDo === 'record' ? words.recordNote : words.checkYourNote}
+      onPress={onNote}
+    />
+  ) : null;
+  // A note can still be saved after check-out, but no longer recorded.
+  if (visit.checkedOutAt) return noteToDo === 'check' ? <Bar>{noteButton}</Bar> : null;
 
   if (visit.checkedInAt) {
     const unticked = visit.tasks.filter((task) => !task.done).length;
     return (
       <Bar>
-        {needsNote ? <Button label={words.recordNote} onPress={onRecord} /> : null}
+        {noteButton}
         <Button
-          quiet={needsNote}
+          quiet={noteToDo !== null}
           label={words.checkOut}
           onPress={() => {
             onCheckOut(unticked);

@@ -90,7 +90,15 @@ export const createFakeWriter = (waitMs = 1500): NoteWriter => ({
     }
     return {
       ...fields,
-      concerns: [{ type: 'pain', summary: 'Pain in the left leg', quote, noteText }],
+      concerns: [
+        {
+          type: 'pain',
+          summary: 'Pain in the left leg',
+          quote,
+          noteText,
+          englishText: 'Said the left leg hurts.',
+        },
+      ],
       englishNote,
       localNote,
     };

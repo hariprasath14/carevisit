@@ -22,8 +22,36 @@ export const suggestedConcernSchema = z.object({
   quote: z.string().min(1),
   /** The part of the note that says it, to highlight. Null when it could not be found there. */
   noteText: z.string().nullable(),
+  /** The same for the English note. */
+  englishText: z.string().nullable().default(null),
+  /** True when the caregiver said it is not right. The office is not told about it. */
+  leftOut: z.boolean().default(false),
 });
 export type SuggestedConcern = z.infer<typeof suggestedConcernSchema>;
+
+export interface NotePart {
+  text: string;
+  isWorry: boolean;
+}
+
+/** Cuts a note around the sentences that are a worry, so each app can highlight them. */
+export function cutNote(note: string, worries: (string | null)[]): NotePart[] {
+  const found = worries
+    .flatMap((text) => (text ? [{ text, at: note.indexOf(text) }] : []))
+    .filter(({ at }) => at >= 0)
+    .sort((a, b) => a.at - b.at);
+  const parts: NotePart[] = [];
+  let end = 0;
+  for (const { text, at } of found) {
+    // Two worries can be in the same sentence.
+    if (at < end) continue;
+    if (at > end) parts.push({ text: note.slice(end, at), isWorry: false });
+    end = at + text.length;
+    parts.push({ text, isWorry: true });
+  }
+  if (end < note.length) parts.push({ text: note.slice(end), isWorry: false });
+  return parts;
+}
 
 /** waiting → working → ready or failed. */
 export const noteProgressSchema = z.enum(['waiting', 'working', 'ready', 'failed']);
@@ -39,7 +67,10 @@ export const visitNoteSchema = z.object({
   language: spokenLanguageSchema,
   progress: noteProgressSchema,
   problem: noteProblemSchema.nullable(),
-  confirmed: z.boolean(),
+  /** Null while it is a draft. A confirmed note cannot be changed. */
+  confirmedAt: z.iso.datetime().nullable(),
+  /** Goes up with every change. Sent back, so nobody can save a version they have not seen. */
+  revision: z.number().int(),
   transcript: z.string().nullable(),
   fields: noteFieldsSchema,
   englishNote: z.string().nullable(),
@@ -48,5 +79,50 @@ export const visitNoteSchema = z.object({
 });
 export type VisitNote = z.infer<typeof visitNoteSchema>;
 
-/** Response of GET /visits/:id/note, sending a recording, and trying one again. */
+/** Response of every caregiver request about a note. */
 export const visitNoteResponseSchema = z.object({ note: visitNoteSchema.nullable() });
+
+/** Far more than anyone says in a minute. */
+const MAX_NOTE_LETTERS = 4000;
+const noteText = z.string().trim().min(1).max(MAX_NOTE_LETTERS);
+const revision = z.number().int().nonnegative();
+
+/**
+ * Body of PATCH /notes/:id. New words in the caregiver's language get a new English note and
+ * a new look for worries. New English changes only the English.
+ */
+export const changeNoteSchema = z.union([
+  z.strictObject({ revision, localNote: noteText }),
+  z.strictObject({ revision, englishNote: noteText }),
+]);
+export type ChangeNote = z.infer<typeof changeNoteSchema>;
+
+/** Body of POST /notes/:id/confirm. */
+export const confirmNoteSchema = z.object({
+  revision,
+  /** The places in `concerns` of the worries that are not right. */
+  leaveOut: z.number().int().nonnegative().array(),
+});
+export type ConfirmNote = z.infer<typeof confirmNoteSchema>;
+
+/** A visit's note as the office sees it. A draft shows only that there is one. */
+export const officeNoteSchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('draft') }),
+  z.object({
+    status: z.literal('confirmed'),
+    id: z.uuid(),
+    language: spokenLanguageSchema,
+    englishNote: z.string(),
+    fields: noteFieldsSchema,
+    concerns: suggestedConcernSchema.pick({ type: true, summary: true, englishText: true }).array(),
+    /** What was heard in the recording. */
+    transcript: z.string(),
+    /** The caregiver's own words, if they changed them afterwards. */
+    changedNote: z.string().nullable(),
+    hasRecording: z.boolean(),
+    confirmedBy: z.string(),
+    confirmedAt: z.iso.datetime(),
+  }),
+]);
+export type OfficeNote = z.infer<typeof officeNoteSchema>;
+export type ConfirmedNote = Extract<OfficeNote, { status: 'confirmed' }>;

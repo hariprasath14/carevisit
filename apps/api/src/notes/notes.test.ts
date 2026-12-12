@@ -6,7 +6,7 @@ import { testDatabaseUrl } from '../../test/test-db';
 import { createDb } from '../db';
 import { seedDemo } from '../demo/seed';
 import { createFakeTranscriber, createFakeWriter } from './fake';
-import { NOTES_PER_DAY } from './notes';
+import { CHANGES_PER_NOTE, NOTES_PER_DAY } from './notes';
 import { processNote, type NoteTools } from './process';
 import { startNoteQueue } from './queue';
 
@@ -37,6 +37,14 @@ const sendOne = async (text?: string): Promise<string> => {
   const note = await priya.sendNote(visitId, recording(text));
   if (!note) throw new Error('No note came back');
   return note.id;
+};
+const fieldsLeftOut = {
+  meals: null,
+  mobility: null,
+  bathing: null,
+  mood: null,
+  medicines_seen_taken: null,
+  pain: null,
 };
 const broken = () => Promise.reject(new Error('The service is down'));
 
@@ -71,7 +79,7 @@ describe('sending a recording', () => {
       id,
       progress: 'waiting',
       language: 'ta-IN',
-      confirmed: false,
+      confirmedAt: null,
     });
     expect(api.queued).toEqual([id]);
     const { audioKey } = await db.careNote.findUniqueOrThrow({ where: { id } });
@@ -149,7 +157,7 @@ describe('turning a recording into a draft', () => {
     await processNote(db, tools(), id, false);
     expect(await priya.visitNote(visitId)).toMatchObject({
       progress: 'ready',
-      confirmed: false,
+      confirmedAt: null,
       fields: { meals: 'Half of breakfast', pain: 'Left leg' },
       concerns: [{ type: 'pain', summary: 'Pain in the left leg' }],
     });
@@ -157,6 +165,37 @@ describe('turning a recording into a draft', () => {
     expect(await db.careNote.findUnique({ where: { id } })).toMatchObject({
       changeInCondition: true,
       model: 'fake + fake',
+    });
+  });
+
+  it('shows an English speaker the very words the office gets', async () => {
+    const id = await sendOne();
+    await db.careNote.update({ where: { id }, data: { language: 'en-US' } });
+    const text = 'So, um, his left leg hurts.';
+    const writer = {
+      name: 'x',
+      write: () =>
+        Promise.resolve({
+          ...fieldsLeftOut,
+          concerns: [
+            {
+              type: 'pain',
+              summary: 'Leg pain',
+              quote: 'his left leg hurts',
+              noteText: 'His left leg hurts.',
+              englishText: 'The client reports leg pain.',
+            },
+          ],
+          englishNote: 'The client reports leg pain.',
+          localNote: 'His left leg hurts.',
+        }),
+    };
+    const transcriber = { name: 'x', transcribe: () => Promise.resolve(text) };
+    await processNote(db, tools({ transcriber, writer }), id, false);
+    expect(await priya.visitNote(visitId)).toMatchObject({
+      localNote: 'His left leg hurts.',
+      englishNote: 'His left leg hurts.',
+      concerns: [{ englishText: 'His left leg hurts.' }],
     });
   });
 
@@ -213,6 +252,197 @@ describe('turning a recording into a draft', () => {
       problem: 'service',
       concerns: [],
     });
+  });
+});
+
+const newWords = 'குளிக்க உதவினேன். அவருக்கு வலது கை வலிக்கிறது.';
+/** Writes a note with one worry, quoted from whatever words it is given. */
+const armWriter = {
+  name: 'fake',
+  write: vi.fn<NoteTools['writer']['write']>(() =>
+    Promise.resolve({
+      meals: null,
+      mobility: null,
+      bathing: 'Helped with bath',
+      mood: null,
+      medicines_seen_taken: null,
+      pain: 'Right arm',
+      concerns: [
+        {
+          type: 'pain',
+          summary: 'Pain in the right arm',
+          quote: 'வலது கை வலிக்கிறது',
+          noteText: 'tidied up',
+          englishText: 'Their right arm hurts.',
+        },
+      ],
+      englishNote: 'Helped with the bath. Their right arm hurts.',
+      localNote: 'tidied up',
+    }),
+  ),
+};
+const readyNote = async (text?: string) => {
+  const id = await sendOne(text);
+  await processNote(db, tools(), id, false);
+  api.queued.length = 0;
+  return id;
+};
+const office = async () => (await api.signIn('nina.brooks@example.com')).client;
+
+describe('changing a draft', () => {
+  it('writes the English again from the new words, and keeps what was heard', async () => {
+    const id = await readyNote();
+    const before = await priya.visitNote(visitId);
+    const waiting = await priya.changeNote(id, { revision: 0, localNote: `  ${newWords} ` });
+    expect(waiting).toMatchObject({ progress: 'waiting', revision: 1, localNote: newWords });
+    expect(api.queued).toEqual([id]);
+
+    await processNote(db, tools({ writer: armWriter }), id, false);
+    expect(armWriter.write).toHaveBeenCalledWith(newWords, 'ta-IN');
+    expect(await priya.visitNote(visitId)).toMatchObject({
+      progress: 'ready',
+      transcript: before?.transcript,
+      localNote: newWords,
+      englishNote: 'Helped with the bath. Their right arm hurts.',
+      // The worry is highlighted in the caregiver's own typing.
+      concerns: [{ summary: 'Pain in the right arm', noteText: 'வலது கை வலிக்கிறது' }],
+    });
+    expect((await db.careNote.findUniqueOrThrow({ where: { id } })).model).toBe('fake + fake');
+  });
+
+  it('keeps the new words when a service fails', async () => {
+    const id = await readyNote();
+    await priya.changeNote(id, { revision: 0, localNote: newWords });
+    const down = tools({ writer: { name: 'x', write: broken } });
+    await expect(processNote(db, down, id, true)).rejects.toThrow('down');
+    expect(await priya.visitNote(visitId)).toMatchObject({
+      progress: 'failed',
+      localNote: newWords,
+    });
+    await priya.retryNote(id);
+    await processNote(db, tools({ writer: armWriter }), id, false);
+    expect(await priya.visitNote(visitId)).toMatchObject({
+      progress: 'ready',
+      localNote: newWords,
+    });
+  });
+
+  it('can change the English alone, without asking the AI', async () => {
+    const id = await readyNote();
+    const before = await priya.visitNote(visitId);
+    const changed = await priya.changeNote(id, { revision: 0, englishNote: 'All went well.' });
+    expect(changed).toEqual({ ...before, englishNote: 'All went well.', revision: 1 });
+    expect(api.queued).toEqual([]);
+  });
+
+  it('refuses a version that is not the newest, and anyone else', async () => {
+    const id = await readyNote();
+    const change = { revision: 0, englishNote: 'All went well.' };
+    const { client: anita } = await api.signIn('anita.sharma@example.com');
+    expect(await statusOf(anita.changeNote(id, change))).toBe(404);
+    expect(await statusOf((await office()).changeNote(id, change))).toBe(403);
+    await priya.changeNote(id, change);
+    expect(await statusOf(priya.changeNote(id, change))).toBe(409);
+    expect(await statusOf(priya.confirmNote(id, { revision: 0, leaveOut: [] }))).toBe(409);
+    await readyNote('two');
+    expect(await statusOf(priya.changeNote(id, { ...change, revision: 1 }))).toBe(409);
+  });
+
+  it('refuses an empty note, both notes at once, and endless changes', async () => {
+    const id = await readyNote();
+    const { changeNote } = priya;
+    expect(await statusOf(changeNote(id, { revision: 0, localNote: '  ' }))).toBe(400);
+    const both = { revision: 0, localNote: 'a', englishNote: 'b' };
+    expect(await statusOf(changeNote(id, both))).toBe(400);
+    await db.careNote.update({ where: { id }, data: { revision: CHANGES_PER_NOTE } });
+    const another = { revision: CHANGES_PER_NOTE, englishNote: 'b' };
+    expect(await statusOf(changeNote(id, another))).toBe(429);
+  });
+});
+
+describe('saving a note for the office', () => {
+  it('shows the office a draft only as a draft', async () => {
+    const nina = await office();
+    expect((await nina.visit(visitId)).note).toBeNull();
+    const id = await readyNote();
+    expect((await nina.visit(visitId)).note).toEqual({ status: 'draft' });
+    expect(await statusOf(nina.noteRecording(id))).toBe(404);
+    expect(JSON.stringify(await nina.reviewQueue())).not.toContain('left leg');
+  });
+
+  it('gives the office the note, the worry, the history and the recording', async () => {
+    const id = await readyNote();
+    const saved = await priya.confirmNote(id, { revision: 0, leaveOut: [] });
+    expect(saved?.confirmedAt).toBeTruthy();
+
+    const nina = await office();
+    expect((await nina.visit(visitId)).note).toMatchObject({
+      status: 'confirmed',
+      id,
+      language: 'ta-IN',
+      transcript: saved?.transcript,
+      changedNote: null,
+      hasRecording: true,
+      confirmedBy: 'Priya Raman',
+      concerns: [
+        {
+          type: 'pain',
+          summary: 'Pain in the left leg',
+          englishText: 'Said the left leg hurts.',
+        },
+      ],
+    });
+    expect(await db.concern.findMany({ where: { noteId: id } })).toMatchObject([
+      { type: 'pain', status: 'open', visitId },
+    ]);
+    expect((await nina.visitHistory(visitId)).entries).toContainEqual({
+      type: 'note',
+      at: saved?.confirmedAt,
+      by: 'Priya Raman',
+    });
+    const heard = await nina.noteRecording(id);
+    expect(heard.type).toBe('audio/mp4');
+    expect(Buffer.from(await heard.arrayBuffer()).equals(Buffer.from(recording().bytes))).toBe(
+      true,
+    );
+    expect(await statusOf(priya.noteRecording(id))).toBe(403);
+  });
+
+  it('keeps a worry that is not right away from the office', async () => {
+    const id = await readyNote();
+    const saved = await priya.confirmNote(id, { revision: 0, leaveOut: [0] });
+    // What the AI suggested stays on record, marked as taken off.
+    expect(saved?.concerns).toMatchObject([{ type: 'pain', leftOut: true }]);
+    expect(await db.concern.count({ where: { noteId: id } })).toBe(0);
+    expect((await (await office()).visit(visitId)).note).toMatchObject({ concerns: [] });
+    const { changeInCondition } = await db.careNote.findUniqueOrThrow({ where: { id } });
+    expect(changeInCondition).toBe(false);
+  });
+
+  it('saves once, and then nothing can change it', async () => {
+    const id = await readyNote();
+    const input = { revision: 0, leaveOut: [] };
+    const [one, two] = await Promise.all([
+      priya.confirmNote(id, input),
+      priya.confirmNote(id, input),
+    ]);
+    expect(two).toEqual(one);
+    expect(await db.concern.count({ where: { noteId: id } })).toBe(1);
+    expect(await statusOf(priya.changeNote(id, { revision: 0, englishNote: 'x' }))).toBe(409);
+    expect(await statusOf(sendOne('two'))).toBe(409);
+    expect((await priya.retryNote(id))?.confirmedAt).toBe(one?.confirmedAt);
+  });
+
+  it('works after check-out, but only for the visit’s caregiver and a finished note', async () => {
+    const waiting = await sendOne();
+    const input = { revision: 0, leaveOut: [] };
+    expect(await statusOf(priya.confirmNote(waiting, input))).toBe(409);
+    await processNote(db, tools(), waiting, false);
+    await db.visit.update({ where: { id: visitId }, data: { checkedOutAt: new Date() } });
+    const { client: anita } = await api.signIn('anita.sharma@example.com');
+    expect(await statusOf(anita.confirmNote(waiting, input))).toBe(404);
+    expect(await statusOf((await office()).confirmNote(waiting, input))).toBe(403);
+    expect((await priya.confirmNote(waiting, input))?.confirmedAt).toBeTruthy();
   });
 });
 

@@ -116,10 +116,11 @@ describe('approving a visit', () => {
     const { entries } = await nina.visitHistory(before.id);
     expect(entries.map(({ type, by }) => [type, by])).toEqual([
       ['check_in', 'Maria Lopez'],
+      ['note', 'Maria Lopez'],
       ['check_out', 'Maria Lopez'],
       ['approved', 'Nina Brooks'],
     ]);
-    expect(entries[2]).toMatchObject({
+    expect(entries[3]).toMatchObject({
       reason: 'Client saw her arrive',
       before: { checkedInAt: before.checkedInAt?.toISOString() },
       after: { checkedInAt },
