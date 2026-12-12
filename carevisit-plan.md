@@ -27,6 +27,7 @@ US agencies need electronic proof of Medicaid home visits (Electronic Visit Veri
 
 - A normal visit captures all six required data points: service type, client, date, location, caregiver, and start and end time.
 - A check-in at the wrong place or more than 10 minutes late needs a reason and goes to the exceptions queue.
+- Check-in opens 60 minutes before the planned start and closes at the planned end.
 - With no check-in, a visit becomes late after 10 minutes. It becomes missed after 60 minutes, or once its scheduled end has passed.
 - The office can export the records as CSV or JSON.
 
@@ -164,7 +165,7 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | 2. Database (built 12 December 2026) | All tables, PostGIS, demo data | One command resets and fills the database |
 | 3. Login, roles and app language (built 12 December 2026) | Caregiver and coordinator sign-in; English, Tamil and Hindi on the phone | Each role sees only its own data, and the phone app switches language |
 | 4. Today's visits (built 12 December 2026) | Visit list and care task checklist | A ticked task is saved |
-| 5. Check-in and check-out | GPS, fence check, reasons for outside or late | A phone checks in at a real location |
+| 5. Check-in and check-out (done 12 December 2026, checked on a real phone) | GPS, fence check, reasons for outside or late | A phone checks in at a real location |
 | 6. Visit status | Status rules and the every-minute worker job | Late and missed visits update by themselves |
 | 7. Live board | Map, list and live updates | A phone check-in appears without a refresh |
 | 8. Exceptions and audit | Approve or correct with a reason, full history | Every change shows who, what and why |
@@ -234,4 +235,6 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 - [ ] **Phone door picture (decide later):** suggested change is to replace the person and the cat with a warm hallway, as the dashboard already does. The app is built with the hallway for now, and the mockup still shows the person and the cat.
 - [ ] **Edited notes:** when a caregiver edits the note in their language, regenerate the English version before they confirm.
 - [x] **Project folder:** chosen; the code is in this repository.
-- [ ] **Real phone:** open the app in Expo Go and check that it reaches the API.
+- [x] **Real phone:** checked in and out at a real place with Expo Go on Android (12 December 2026).
+- [x] **Map at check-in and check-out:** a real OpenStreetMap map with the door, the check-in area and the caregiver, free and without a key. The drawing shows when the map cannot load.
+- [x] **Map on a real phone:** loads in Expo Go on Android (12 December 2026).

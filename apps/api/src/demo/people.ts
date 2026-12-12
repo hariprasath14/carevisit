@@ -36,21 +36,22 @@ interface DemoClient {
 }
 
 // The first three are close together, so a real check-in can be tried on foot.
+// Helen is exactly at the demo point, because her visit is the first one still to come.
 export const clients: DemoClient[] = [
   {
     name: 'Robert Johnson',
     address: '214 Maple Street',
     service: 'personal_care',
-    north: 0,
-    east: 0,
+    north: 160,
+    east: -210,
     goodToKnow: 'Knock loudly, Robert is hard of hearing. Keep Biscuit the cat inside.',
   },
   {
     name: 'Helen Carter',
     address: '58 Oak Avenue',
     service: 'personal_care',
-    north: 160,
-    east: -210,
+    north: 0,
+    east: 0,
   },
   {
     name: 'Samuel Lee',

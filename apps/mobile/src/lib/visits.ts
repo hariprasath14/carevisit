@@ -59,6 +59,16 @@ export function useKnownVisit(id: string): VisitSummary | undefined {
   return undefined;
 }
 
+/** Shows a visit the API just sent back, and loads the lists it is in again. */
+export function saveVisit(client: QueryClient, visit: VisitDetail): void {
+  client.setQueryData<VisitDetail>(visitKey(visit.id), visit);
+  void client.invalidateQueries({ queryKey: ['visits'] });
+}
+
+export function reloadVisit(client: QueryClient, id: string): void {
+  void client.invalidateQueries({ queryKey: visitKey(id) });
+}
+
 function showTask(client: QueryClient, visitId: string, taskId: string, done: boolean): void {
   client.setQueryData<VisitDetail>(
     visitKey(visitId),
@@ -97,6 +107,8 @@ export function useSetTask(visitId: string) {
     },
   });
 }
+
+export const firstName = (name: string): string => name.split(' ')[0] ?? name;
 
 export const isOffline = (error: unknown): boolean =>
   error instanceof ApiError && error.status === null;

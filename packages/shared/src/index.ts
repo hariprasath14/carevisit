@@ -1,11 +1,13 @@
 export * from './api-client';
 export * from './care';
+export * from './checks';
 export * from './dates';
 export * from './door-scene';
 export * from './doors';
 export * from './enums';
 export * from './health';
 export * from './house';
+export * from './map';
 export * from './session';
 export type { Shape } from './shapes';
 export * from './theme';

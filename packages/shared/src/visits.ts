@@ -30,11 +30,15 @@ export const visitDetailSchema = visitSummarySchema.extend({
   client: visitSummarySchema.shape.client.extend({
     lat: z.number(),
     lng: z.number(),
+    /** A check-in counts within this distance of the door. The server decides. */
+    fenceRadiusM: z.number(),
     /** What to know before knocking, in the office's own words. */
     goodToKnow: z.string().nullable(),
   }),
   checkedInAt: z.iso.datetime().nullable(),
   checkedOutAt: z.iso.datetime().nullable(),
+  /** True when the caregiver had to tell the office why, at check-in or check-out. */
+  reasonSent: z.boolean(),
   tasks: visitTaskSchema.array(),
 });
 export type VisitDetail = z.infer<typeof visitDetailSchema>;

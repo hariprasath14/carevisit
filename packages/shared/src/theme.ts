@@ -1,7 +1,9 @@
 /** The approved CareVisit colours. The phone app and dashboard both use these. */
 export const colors = {
-  /** Main buttons, selected items, the recorder and the location dot only. */
+  /** Main buttons, selected items, the recorder, the location dot and the tick of a saved check. */
   brand: '#5b5bff',
+  /** Behind the tick of a saved check-in or check-out. */
+  brandFill: '#e9e9ff',
   ink: '#191922',
   soft: '#666674',
   hair: '#ebebf0',

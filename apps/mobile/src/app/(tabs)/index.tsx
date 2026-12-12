@@ -13,9 +13,7 @@ import { useLanguage, useStrings } from '../../i18n/use-strings';
 import { GUTTER, useColumnWidth } from '../../lib/layout';
 import { useSessionState } from '../../lib/session';
 import { useNow } from '../../lib/use-now';
-import { isFinished, useVisits } from '../../lib/visits';
-
-const firstName = (name: string) => name.split(' ')[0] ?? name;
+import { firstName, isFinished, useVisits } from '../../lib/visits';
 
 /** The short line on the door, such as "Starts in 15 min". */
 function tagFor(visit: VisitSummary, words: Strings, now: Date): string {

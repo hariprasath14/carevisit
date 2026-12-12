@@ -5,6 +5,7 @@
 @theme {
   --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
   --color-brand: #5b5bff;
+  --color-brand-fill: #e9e9ff;
   --color-ink: #191922;
   --color-soft: #666674;
   --color-hair: #ebebf0;

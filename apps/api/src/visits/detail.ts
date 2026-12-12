@@ -21,16 +21,21 @@ export async function getVisit(
 ): Promise<VisitDetail> {
   const visit = await db.visit.findFirst({
     where: { ...visitsFor(user), id },
-    include: { ...summaryDetails, tasks: { orderBy: { position: 'asc' } } },
+    include: {
+      ...summaryDetails,
+      tasks: { orderBy: { position: 'asc' } },
+      events: { select: { reasonCode: true } },
+    },
   });
   if (!visit) throw new HttpError(404, 'This visit was not found');
   const summary = toSummary(visit, now);
-  const { lat, lng, goodToKnow } = visit.client;
+  const { lat, lng, fenceRadiusM, goodToKnow } = visit.client;
   return {
     ...summary,
-    client: { ...summary.client, lat, lng, goodToKnow },
+    client: { ...summary.client, lat, lng, fenceRadiusM, goodToKnow },
     checkedInAt: visit.checkedInAt?.toISOString() ?? null,
     checkedOutAt: visit.checkedOutAt?.toISOString() ?? null,
+    reasonSent: visit.events.some((event) => event.reasonCode !== null),
     tasks: visit.tasks.map(toTask),
   };
 }

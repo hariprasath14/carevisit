@@ -1,5 +1,12 @@
 import type { z } from 'zod';
 import {
+  checkResultSchema,
+  reasonNeededSchema,
+  type CheckInput,
+  type CheckResult,
+  type ReasonNeeded,
+} from './checks';
+import {
   currentUserSchema,
   sessionSchema,
   signInOptionsSchema,
@@ -22,12 +29,21 @@ import {
 export class ApiError extends Error {
   /** The HTTP status, or null when the API could not be reached. */
   readonly status: number | null;
+  /** The rest of the API's answer. Check it with a schema before using it. */
+  readonly details: unknown;
 
-  constructor(status: number | null, message: string) {
+  constructor(status: number | null, message: string, details?: unknown) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.details = details;
   }
+}
+
+/** What the caregiver must explain before this check can be saved, if that is the problem. */
+export function reasonNeeded(error: unknown): ReasonNeeded | null {
+  if (!(error instanceof ApiError) || error.status !== 422) return null;
+  return reasonNeededSchema.safeParse(error.details).data ?? null;
 }
 
 /** Tries a failed load twice more, unless the API has already said no. */
@@ -71,6 +87,9 @@ export interface ApiClient {
   visit: (id: string, signal?: AbortSignal) => Promise<VisitDetail>;
   /** Ticks or unticks a task. Works only while the caregiver is at the visit. */
   setTask: (visitId: string, taskId: string, done: boolean) => Promise<VisitTask>;
+  /** Both throw an ApiError that `reasonNeeded` can read when the caregiver must say why. */
+  checkIn: (visitId: string, body: CheckInput) => Promise<CheckResult>;
+  checkOut: (visitId: string, body: CheckInput) => Promise<CheckResult>;
   /** The whole agency's visits today. Office only. */
   board: (signal?: AbortSignal) => Promise<VisitList>;
 }
@@ -101,7 +120,8 @@ export function createApiClient({ baseUrl, getToken, onSignedOut }: ApiClientOpt
     }
     if (!res.ok) {
       if (res.status === 401 && token) onSignedOut(token);
-      throw new ApiError(res.status, `The API answered ${res.status}`);
+      const details: unknown = await res.json().catch(() => undefined);
+      throw new ApiError(res.status, `The API answered ${res.status}`, details);
     }
     return schema.parse(await res.json());
   }
@@ -125,6 +145,10 @@ export function createApiClient({ baseUrl, getToken, onSignedOut }: ApiClientOpt
         method: 'PATCH',
         body: { done },
       }),
+    checkIn: (visitId, body) =>
+      request(`/visits/${visitId}/check-in`, checkResultSchema, { method: 'POST', body }),
+    checkOut: (visitId, body) =>
+      request(`/visits/${visitId}/check-out`, checkResultSchema, { method: 'POST', body }),
     board: (signal) => request('/board', visitListSchema, signal ? { signal } : {}),
   };
 }

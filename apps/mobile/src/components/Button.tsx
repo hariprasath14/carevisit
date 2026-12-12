@@ -8,11 +8,20 @@ interface ButtonProps {
   disabled?: boolean;
   /** Shows a turning circle and stops more taps. */
   busy?: boolean;
+  /** The second choice: only words, with no colour behind them. */
+  quiet?: boolean;
 }
 
-/** The one main button on a screen. */
-export function Button({ label, onPress, disabled = false, busy = false }: ButtonProps) {
+/** The one main button on a screen, or with `quiet` the second choice below it. */
+export function Button({
+  label,
+  onPress,
+  disabled = false,
+  busy = false,
+  quiet = false,
+}: ButtonProps) {
   const off = disabled || busy;
+  const color = off ? colors.soft : quiet ? colors.ink : colors.white;
   return (
     <Pressable
       role="button"
@@ -20,13 +29,13 @@ export function Button({ label, onPress, disabled = false, busy = false }: Butto
       aria-busy={busy}
       disabled={off}
       onPress={onPress}
-      style={[styles.button, { backgroundColor: off ? '#e4e4ea' : colors.brand }]}
+      style={[
+        styles.button,
+        quiet ? styles.quiet : { backgroundColor: off ? '#e4e4ea' : colors.brand },
+      ]}
     >
       {busy ? <ActivityIndicator color={colors.soft} /> : null}
-      <Text
-        weight="semibold"
-        style={{ fontSize: 18, textAlign: 'center', color: off ? colors.soft : colors.white }}
-      >
+      <Text weight="semibold" style={{ fontSize: quiet ? 16 : 18, textAlign: 'center', color }}>
         {label}
       </Text>
     </Pressable>
@@ -44,4 +53,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  quiet: { minHeight: 48 },
 });

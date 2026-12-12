@@ -47,6 +47,8 @@ Other files to read when they matter:
 - **Sign-in.** Routes use `requireUser`, then `requireRole`. The token holds only the user ID; role and agency are read from the database each time. Scope visit queries with `visitsFor(user)`; someone else's visit answers 404. Both apps call the API only through `createApiClient` in `packages/shared`.
 - **Demo entry.** `POST /auth/demo` opens the made-up agency without a password. It works only when `DEMO_SIGN_IN` is on, and only for the demo office account.
 - **Visit status when reading.** Send visits through `toSummary`, which works the status out fresh with `visitStatus`. Do not send the stored status.
+- **Check-in and check-out.** Both go through `checkVisit` in `apps/api/src/visits/check.ts`, which locks the visit. Check-in opens 60 minutes before the planned start and closes at the planned end (`checkInWindow` in `packages/shared`). Sending the same check again returns the saved one. On the phone, `useCheck` runs the steps and `CheckSheet` shows them. Read the location only during a check. A reason is sent with the position it was asked about, not a new one.
+- **Map on the phone.** The check-in and check-out panel shows one real map (`AreaMap`, laid out by `fitMap` in `packages/shared`) from "Finding you" to "Checked in". It uses OpenStreetMap tiles, so keep the credit visible and load only the tiles on screen. Load them with `useMapTiles`, never straight from `Image`: on Android that does not send the app's own User-Agent, and the map is blocked. The drawing (`AerialView`) is the backup.
 - **Care tasks.** Only the visit's own caregiver can tick a task, and only between check-in and check-out. The check is part of the database update.
 - **Phone words.** Every word on the phone comes from `apps/mobile/src/i18n/strings.ts`, in all three languages. Use the app's own `Text` component, which picks the right font. Task names are translated by key; a task without a translation shows the office's own words.
 - **Roles.** Two roles: `caregiver` (sees only their own visits) and `coordinator` (sees the whole agency). JWT auth.
@@ -58,7 +60,7 @@ Other files to read when they matter:
 
 ## Design
 - White background, Instrument Sans (with Anek Tamil and Anek Devanagari on the phone). Plain, short words.
-- Colours come from `packages/shared/src/theme.ts`. Use the brand colour `#5b5bff` only for main buttons, selected items, the recorder and the location dot.
+- Colours come from `packages/shared/src/theme.ts`. Use the brand colour `#5b5bff` only for main buttons, selected items, the recorder, the location dot and the tick of a saved check.
 - Each client is a drawn front door. Colours come from `doorPaletteFor(clientId)` and the number from the address. The door opens at check-in. Never store or guess a person's skin, hair or clothes.
 - Use the shared parts before making new ones: `Button`, `Field` and `House` in each app's `src/components`. The sign-in house is drawn once, in `packages/shared/src/house.ts`, and the client's door once, in `packages/shared/src/door-scene.ts` (`FrontDoor` on the phone).
 - Phone: three tabs (Today, Schedule, You), one screen per visit, and panels that slide up from the bottom.

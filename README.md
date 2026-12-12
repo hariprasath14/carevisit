@@ -4,7 +4,7 @@ A home care aide checks in at the client's door by GPS, speaks the visit note in
 
 This is a portfolio project. All people, addresses and visits are made up.
 
-**Status:** the base setup, database, sign-in and today's visits are done. Check-in and check-out come next.
+**Status:** the base setup, database, sign-in, today's visits, check-in and check-out are done. Visit statuses that update by themselves come next.
 
 ## What is inside
 
@@ -56,7 +56,25 @@ The demo accounts all use the `DEMO_PASSWORD` from your `.env`.
 
 To try ticking care tasks, sign in to the phone app as `anita.sharma@example.com`. Her visit with Ruth Cohen is in progress just after a reset, and tasks can only be ticked between check-in and check-out.
 
-To film a real check-in, set `DEMO_HOME_LAT` and `DEMO_HOME_LNG` in `.env` to a public place near you and reset again. Three clients are within about 300 metres of that point.
+## Check in and check out
+
+The phone sends its position, the GPS accuracy and its own clock. The server measures the distance to the client's door with PostGIS and decides.
+
+- Check-in opens 60 minutes before the planned start and closes at the planned end.
+- More than 150 metres from the door, or more than 10 minutes late, the app asks for a reason. The visit is then marked for the office to review. The distance can be set for each client.
+- A GPS reading with an accuracy worse than 100 metres is also marked for the office.
+- The phone reads its position only during a check-in or check-out, never in the background. It takes a good reading at once, and a less exact one after a few seconds.
+- A map shows the door, the check-in area and where the caregiver is. The map comes from [OpenStreetMap](https://www.openstreetmap.org/copyright), whose servers then see roughly which area is viewed.
+- A phone can be made to report a false position. That is a known limit.
+
+To try a real check-in on a phone:
+
+1. Set `DEMO_HOME_LAT` and `DEMO_HOME_LNG` in `.env` to a public place near you, then run `pnpm db:reset`. These values stay on your computer.
+2. Open the phone app in Expo Go and sign in as `priya.raman@example.com`.
+3. Go to that place and check in with Helen Carter. Her visit starts soon after the reset, so reset shortly before you go.
+4. To see the question about the distance, try it from more than 150 metres away.
+
+Both the phone and the API must still reach each other there, so stay on the same Wi-Fi or use the phone's hotspot for the computer.
 
 | Command           | What it does                                       |
 | ----------------- | -------------------------------------------------- |

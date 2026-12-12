@@ -43,7 +43,12 @@ describe('one visit', () => {
     expect(visit).toMatchObject({
       status: 'done',
       serviceType: 'personal_care',
-      client: { name: 'Robert Johnson', address: '214 Maple Street', lat: 13.0418 },
+      client: {
+        name: 'Robert Johnson',
+        address: '214 Maple Street',
+        lat: expect.closeTo(13.0418, 2) as number,
+        fenceRadiusM: 150,
+      },
     });
     expect(visit.client.goodToKnow).toContain('Knock loudly');
     expect(visit.checkedInAt).not.toBeNull();

@@ -1,4 +1,9 @@
-import type { AppLanguage, ServiceType, SpokenLanguage } from '@carevisit/shared';
+import type { AppLanguage, ReasonCode, ServiceType, SpokenLanguage } from '@carevisit/shared';
+import type { CheckProblem } from '../lib/use-check';
+
+/** "40 m", or "1.2 km" from a kilometre up. */
+const inMetres = (metres: number, m: string, km: string): string =>
+  metres < 1000 ? `${Math.round(metres)} ${m}` : `${(metres / 1000).toFixed(1)} ${km}`;
 import type { PhoneSignInProblem } from '../lib/account';
 
 /** Each language's own name, the same on every screen. */
@@ -56,6 +61,36 @@ export interface Strings {
   taskDone: string;
   taskNotDone: string;
   taskNotSaved: string;
+  checkIn: string;
+  checkOut: string;
+  checkInFrom: (time: string) => string;
+  checkInClosed: string;
+  close: string;
+  distance: (metres: number) => string;
+  finding: string;
+  checkingIn: string;
+  checkingOut: string;
+  atDoor: (name: string) => string;
+  checkedInAt: (time: string) => string;
+  checkedOutAt: (time: string) => string;
+  awayFrom: (distance: string, name: string) => string;
+  youAreLate: (minutes: number) => string;
+  tellWhyIn: string;
+  tellWhyOut: string;
+  reasons: Record<ReasonCode, (name: string) => string>;
+  reasonComment: string;
+  sendAndCheckIn: string;
+  sendAndCheckOut: string;
+  unticked: (count: number) => string;
+  untickedMore: string;
+  backToTasks: string;
+  checkProblems: Record<CheckProblem, { title: string; more: string }>;
+  openSettings: string;
+  doneAt: (name: string) => string;
+  tasksDone: (done: number, all: number) => string;
+  reasonSent: string;
+  nextIs: (name: string, time: string) => string;
+  backToToday: string;
   loading: string;
   offline: string;
   loadFailed: string;
@@ -128,6 +163,58 @@ const en: Strings = {
   taskDone: 'Done',
   taskNotDone: 'Not done',
   taskNotSaved: 'That was not saved. Check your internet and try again.',
+  checkIn: 'Check in',
+  checkOut: 'Check out',
+  checkInFrom: (time) => `You can check in from ${time}`,
+  checkInClosed: 'The time for this visit is over. If you were there, call your office.',
+  close: 'Close',
+  distance: (metres) => inMetres(metres, 'm', 'km'),
+  finding: 'Finding you',
+  checkingIn: 'Checking you in',
+  checkingOut: 'Checking you out',
+  atDoor: (name) => `You’re at ${name}’s door`,
+  checkedInAt: (time) => `Checked in at ${time}`,
+  checkedOutAt: (time) => `Checked out at ${time}`,
+  awayFrom: (distance, name) => `You’re ${distance} from ${name}’s door`,
+  youAreLate: (minutes) => `You’re ${minutes} min late`,
+  tellWhyIn: 'Tell the office why, and you can still check in.',
+  tellWhyOut: 'Tell the office why, and you can still check out.',
+  reasons: {
+    client_elsewhere: (name) => `${name} is somewhere else today`,
+    gps_wrong: () => 'My GPS is wrong',
+    address_wrong: () => 'The address is wrong',
+    transport_delay: () => 'Getting here took longer',
+    previous_visit_ran_over: () => 'My last visit ran over',
+    other: () => 'Something else',
+  },
+  reasonComment: 'More for the office (optional)',
+  sendAndCheckIn: 'Send and check in',
+  sendAndCheckOut: 'Send and check out',
+  unticked: (count) => (count === 1 ? '1 task is not ticked' : `${count} tasks are not ticked`),
+  untickedMore: 'You cannot tick tasks after you check out.',
+  backToTasks: 'Back to the tasks',
+  checkProblems: {
+    denied: {
+      title: 'CareVisit needs your location',
+      more: 'It is used only when you check in or out. Allow it in your phone’s settings.',
+    },
+    off: { title: 'Location is off', more: 'Turn on location on your phone, then try again.' },
+    not_found: {
+      title: 'We could not find you',
+      more: 'Go outside or near a window, then try again.',
+    },
+    offline: { title: 'No connection', more: 'Check your internet and try again.' },
+    not_saved: {
+      title: 'That was not saved',
+      more: 'Try again. If it still does not work, call your office.',
+    },
+  },
+  openSettings: 'Open settings',
+  doneAt: (name) => `All done at ${name}’s`,
+  tasksDone: (done, all) => `${done} of ${all} tasks done`,
+  reasonSent: 'Your reason was sent to the office.',
+  nextIs: (name, time) => `Next is ${name} at ${time}`,
+  backToToday: 'Back to today',
   loading: 'Loading your visits',
   offline: 'No connection. Check your internet and try again.',
   loadFailed: 'Your visits could not be loaded.',
@@ -201,6 +288,61 @@ const ta: Strings = {
   taskDone: 'முடிந்தது',
   taskNotDone: 'முடியவில்லை',
   taskNotSaved: 'அது சேமிக்கப்படவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலவும்.',
+  checkIn: 'வந்துவிட்டேன்',
+  checkOut: 'வருகையை முடி',
+  checkInFrom: (time) => `${time} முதல் வருகையைத் தொடங்கலாம்`,
+  checkInClosed: 'இந்த வருகையின் நேரம் முடிந்துவிட்டது. நீங்கள் அங்கே இருந்திருந்தால் அலுவலகத்தை அழைக்கவும்.',
+  close: 'மூடு',
+  distance: (metres) => inMetres(metres, 'மீ', 'கி.மீ'),
+  finding: 'உங்கள் இடத்தைத் தேடுகிறோம்',
+  checkingIn: 'வருகையைப் பதிவு செய்கிறோம்',
+  checkingOut: 'வருகையை முடிக்கிறோம்',
+  atDoor: (name) => `${name} வீட்டு வாசலில் இருக்கிறீர்கள்`,
+  checkedInAt: (time) => `${time}-க்கு வருகை பதிவானது`,
+  checkedOutAt: (time) => `${time}-க்கு வருகை முடிந்தது`,
+  awayFrom: (distance, name) => `${name} வீட்டிலிருந்து ${distance} தொலைவில் இருக்கிறீர்கள்`,
+  youAreLate: (minutes) => `${minutes} நிமிடம் தாமதமாக வந்திருக்கிறீர்கள்`,
+  tellWhyIn: 'காரணத்தை அலுவலகத்துக்குச் சொன்னால் தொடரலாம்.',
+  tellWhyOut: 'காரணத்தை அலுவலகத்துக்குச் சொன்னால் வருகையை முடிக்கலாம்.',
+  reasons: {
+    client_elsewhere: (name) => `${name} இன்று வேறு இடத்தில் இருக்கிறார்`,
+    gps_wrong: () => 'என் GPS தவறாக உள்ளது',
+    address_wrong: () => 'முகவரி தவறு',
+    transport_delay: () => 'வர அதிக நேரம் ஆனது',
+    previous_visit_ran_over: () => 'முந்தைய வருகை நீண்டுவிட்டது',
+    other: () => 'வேறு காரணம்',
+  },
+  reasonComment: 'அலுவலகத்துக்கு மேலும் விவரம் (விரும்பினால்)',
+  sendAndCheckIn: 'அனுப்பிவிட்டுத் தொடங்கு',
+  sendAndCheckOut: 'அனுப்பிவிட்டு முடி',
+  unticked: (count) => (count === 1 ? '1 பணி குறிக்கப்படவில்லை' : `${count} பணிகள் குறிக்கப்படவில்லை`),
+  untickedMore: 'வருகையை முடித்த பிறகு பணிகளைக் குறிக்க முடியாது.',
+  backToTasks: 'பணிகளுக்குத் திரும்பு',
+  checkProblems: {
+    denied: {
+      title: 'உங்கள் இருப்பிடம் தேவை',
+      more: 'வருகையைத் தொடங்கும்போதும் முடிக்கும்போதும் மட்டுமே பயன்படுத்துவோம். போன் அமைப்புகளில் அனுமதிக்கவும்.',
+    },
+    off: {
+      title: 'இருப்பிடம் அணைக்கப்பட்டுள்ளது',
+      more: 'போனில் இருப்பிடத்தை இயக்கி மீண்டும் முயலவும்.',
+    },
+    not_found: {
+      title: 'உங்கள் இடத்தைக் கண்டறிய முடியவில்லை',
+      more: 'வெளியே அல்லது ஜன்னல் அருகே சென்று மீண்டும் முயலவும்.',
+    },
+    offline: { title: 'இணைப்பு இல்லை', more: 'இணையத்தைச் சரிபார்த்து மீண்டும் முயலவும்.' },
+    not_saved: {
+      title: 'அது சேமிக்கப்படவில்லை',
+      more: 'மீண்டும் முயலவும். அப்போதும் முடியாவிட்டால் அலுவலகத்தை அழைக்கவும்.',
+    },
+  },
+  openSettings: 'அமைப்புகளைத் திற',
+  doneAt: (name) => `${name} வீட்டு வருகை முடிந்தது`,
+  tasksDone: (done, all) => `${all} பணிகளில் ${done} முடிந்தன`,
+  reasonSent: 'உங்கள் காரணம் அலுவலகத்துக்கு அனுப்பப்பட்டது.',
+  nextIs: (name, time) => `அடுத்து ${name}, ${time}`,
+  backToToday: 'இன்றைய பக்கத்துக்குச் செல்',
   loading: 'உங்கள் வருகைகள் ஏற்றப்படுகின்றன',
   offline: 'இணைப்பு இல்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலவும்.',
   loadFailed: 'உங்கள் வருகைகளை ஏற்ற முடியவில்லை.',
@@ -272,6 +414,58 @@ const hi: Strings = {
   taskDone: 'हो गया',
   taskNotDone: 'नहीं हुआ',
   taskNotSaved: 'यह सेव नहीं हुआ। इंटरनेट जाँचें और फिर कोशिश करें।',
+  checkIn: 'चेक इन करें',
+  checkOut: 'चेक आउट करें',
+  checkInFrom: (time) => `आप ${time} से चेक इन कर सकते हैं`,
+  checkInClosed: 'इस विज़िट का समय खत्म हो गया है। अगर आप वहाँ थे, तो ऑफ़िस को फ़ोन करें।',
+  close: 'बंद करें',
+  distance: (metres) => inMetres(metres, 'मी', 'किमी'),
+  finding: 'आपकी जगह ढूँढ रहे हैं',
+  checkingIn: 'चेक इन हो रहा है',
+  checkingOut: 'चेक आउट हो रहा है',
+  atDoor: (name) => `आप ${name} के दरवाज़े पर हैं`,
+  checkedInAt: (time) => `${time} पर चेक इन हो गया`,
+  checkedOutAt: (time) => `${time} पर चेक आउट हो गया`,
+  awayFrom: (distance, name) => `आप ${name} के घर से ${distance} दूर हैं`,
+  youAreLate: (minutes) => `आपको ${minutes} मिनट की देरी हुई है`,
+  tellWhyIn: 'ऑफ़िस को कारण बताएँ, फिर भी चेक इन हो जाएगा।',
+  tellWhyOut: 'ऑफ़िस को कारण बताएँ, फिर भी चेक आउट हो जाएगा।',
+  reasons: {
+    client_elsewhere: (name) => `${name} आज कहीं और हैं`,
+    gps_wrong: () => 'मेरा GPS गलत है',
+    address_wrong: () => 'पता गलत है',
+    transport_delay: () => 'पहुँचने में ज़्यादा समय लगा',
+    previous_visit_ran_over: () => 'पिछली विज़िट लंबी चली',
+    other: () => 'कुछ और',
+  },
+  reasonComment: 'ऑफ़िस के लिए और जानकारी (ज़रूरी नहीं)',
+  sendAndCheckIn: 'भेजें और चेक इन करें',
+  sendAndCheckOut: 'भेजें और चेक आउट करें',
+  unticked: (count) => `${count} काम पर निशान नहीं है`,
+  untickedMore: 'चेक आउट के बाद काम पर निशान नहीं लगा सकते।',
+  backToTasks: 'काम की सूची पर वापस जाएँ',
+  checkProblems: {
+    denied: {
+      title: 'आपकी लोकेशन चाहिए',
+      more: 'इसका उपयोग सिर्फ़ चेक इन और चेक आउट के समय होता है। फ़ोन की सेटिंग में इसकी अनुमति दें।',
+    },
+    off: { title: 'लोकेशन बंद है', more: 'फ़ोन में लोकेशन चालू करें, फिर कोशिश करें।' },
+    not_found: {
+      title: 'आपकी जगह नहीं मिली',
+      more: 'बाहर या खिड़की के पास जाएँ, फिर कोशिश करें।',
+    },
+    offline: { title: 'कनेक्शन नहीं है', more: 'इंटरनेट जाँचें और फिर कोशिश करें।' },
+    not_saved: {
+      title: 'यह सेव नहीं हुआ',
+      more: 'फिर कोशिश करें। तब भी न हो, तो ऑफ़िस को फ़ोन करें।',
+    },
+  },
+  openSettings: 'सेटिंग खोलें',
+  doneAt: (name) => `${name} के यहाँ काम पूरा हुआ`,
+  tasksDone: (done, all) => `${all} में से ${done} काम पूरे`,
+  reasonSent: 'आपका कारण ऑफ़िस को भेज दिया गया।',
+  nextIs: (name, time) => `अगली विज़िट ${name}, ${time}`,
+  backToToday: 'आज पर वापस जाएँ',
   loading: 'आपकी विज़िट लोड हो रही हैं',
   offline: 'कनेक्शन नहीं है। इंटरनेट जाँचें और फिर कोशिश करें।',
   loadFailed: 'आपकी विज़िट लोड नहीं हो सकीं।',

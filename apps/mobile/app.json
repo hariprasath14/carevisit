@@ -21,6 +21,14 @@
       ],
       "expo-localization",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "CareVisit checks where you are only when you check in or out of a visit.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false
+        }
+      ],
+      [
         "expo-secure-store",
         {
           "faceIDPermission": false
