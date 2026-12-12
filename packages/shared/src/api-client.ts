@@ -7,6 +7,13 @@ import {
   type ReasonNeeded,
 } from './checks';
 import {
+  reviewQueueSchema,
+  visitHistorySchema,
+  type ApproveVisit,
+  type ReviewQueue,
+  type VisitHistory,
+} from './review';
+import {
   currentUserSchema,
   sessionSchema,
   signInOptionsSchema,
@@ -94,6 +101,10 @@ export interface ApiClient {
   checkOut: (visitId: string, body: CheckInput) => Promise<CheckResult>;
   /** The whole agency's visits on one day. Office only. Leave the date out for today. */
   board: (options?: { date?: string; signal?: AbortSignal }) => Promise<Board>;
+  /** Every visit with an open problem, on any day. Office only, like the two below. */
+  reviewQueue: (signal?: AbortSignal) => Promise<ReviewQueue>;
+  approveVisit: (visitId: string, body: ApproveVisit) => Promise<VisitDetail>;
+  visitHistory: (visitId: string, signal?: AbortSignal) => Promise<VisitHistory>;
 }
 
 /** The one place both apps talk to the API. Every answer is checked before it is used. */
@@ -153,5 +164,10 @@ export function createApiClient({ baseUrl, getToken, onSignedOut }: ApiClientOpt
       request(`/visits/${visitId}/check-out`, checkResultSchema, { method: 'POST', body }),
     board: ({ date, signal } = {}) =>
       request(`/board${date ? `?date=${date}` : ''}`, boardSchema, signal ? { signal } : {}),
+    reviewQueue: (signal) => request('/review', reviewQueueSchema, signal ? { signal } : {}),
+    approveVisit: (visitId, body) =>
+      request(`/visits/${visitId}/approve`, visitDetailSchema, { method: 'POST', body }),
+    visitHistory: (visitId, signal) =>
+      request(`/visits/${visitId}/audit`, visitHistorySchema, signal ? { signal } : {}),
   };
 }

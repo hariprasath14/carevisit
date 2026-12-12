@@ -25,6 +25,32 @@ export function clockIn(timeZone: string, time: Date): string {
   return `${part('hour')}:${part('minute')}`;
 }
 
+const MINUTE = 60_000;
+const DAY_MINUTES = 1440;
+
+/** A clock time such as "14:05", for a time field. */
+export function clock24In(timeZone: string, time: Date): string {
+  const part = partsIn(timeZone, time, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  return `${part('hour')}:${part('minute').padStart(2, '0')}`;
+}
+
+const minutesOf = (clock: string): number => {
+  const [hours = 0, minutes = 0] = clock.split(':').map(Number);
+  return hours * 60 + minutes;
+};
+
+/** The moment closest to `near` when the clock there shows "14:05". Works across midnight. */
+export function nearestTime(timeZone: string, clock: string, near: Date): Date {
+  let time = Math.floor(near.getTime() / MINUTE) * MINUTE;
+  // The second time corrects the hour if the clocks changed in between.
+  for (let i = 0; i < 2; i += 1) {
+    const ahead = minutesOf(clock) - minutesOf(clock24In(timeZone, new Date(time)));
+    const half = DAY_MINUTES / 2;
+    time += (((ahead + half + DAY_MINUTES) % DAY_MINUTES) - half) * MINUTE;
+  }
+  return new Date(time);
+}
+
 export function addDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }

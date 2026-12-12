@@ -48,6 +48,10 @@ export type VisitTask = z.infer<typeof visitTaskSchema>;
 /** What was measured at a check-in or check-out, and why if the caregiver had to say. */
 export const visitCheckSchema = z.object({
   type: z.enum(['check_in', 'check_out']),
+  /** When and where the server recorded it. The office may have corrected the visit's times since. */
+  at: z.iso.datetime(),
+  lat: z.number(),
+  lng: z.number(),
   distanceM: z.number(),
   insideFence: z.boolean(),
   accuracyM: z.number(),

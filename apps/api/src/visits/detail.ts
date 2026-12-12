@@ -1,7 +1,7 @@
 import type { VisitDetail, VisitTask } from '@carevisit/shared';
 import type { SignedInUser } from '../auth/users';
 import type { Db } from '../db';
-import type { VisitTask as TaskRow } from '../generated/prisma/client';
+import type { Prisma, VisitTask as TaskRow } from '../generated/prisma/client';
 import { HttpError } from '../http-error';
 import { summaryDetails, toBoardVisit, visitsFor } from './list';
 
@@ -12,6 +12,14 @@ const toTask = (task: TaskRow): VisitTask => ({
   done: task.done,
 });
 
+export const visitDetails = {
+  ...summaryDetails,
+  tasks: { orderBy: { position: 'asc' } },
+  events: { orderBy: { serverTime: 'asc' } },
+} satisfies Prisma.VisitInclude;
+
+type DetailRow = Prisma.VisitGetPayload<{ include: typeof visitDetails }>;
+
 /** One visit, if this person may see it. Someone else's visit looks like one that does not exist. */
 export async function getVisit(
   db: Db,
@@ -21,13 +29,14 @@ export async function getVisit(
 ): Promise<VisitDetail> {
   const visit = await db.visit.findFirst({
     where: { ...visitsFor(user), id },
-    include: {
-      ...summaryDetails,
-      tasks: { orderBy: { position: 'asc' } },
-      events: { orderBy: { serverTime: 'asc' } },
-    },
+    include: visitDetails,
   });
   if (!visit) throw new HttpError(404, 'This visit was not found');
+  return toVisitDetail(visit, now);
+}
+
+/** Everything about one visit: the board's details, its tasks and what was measured. */
+export function toVisitDetail(visit: DetailRow, now: Date): VisitDetail {
   const details = toBoardVisit(visit, now);
   const { fenceRadiusM, goodToKnow } = visit.client;
   return {
@@ -36,6 +45,9 @@ export async function getVisit(
     reasonSent: visit.events.some((event) => event.reasonCode !== null),
     checks: visit.events.map((event) => ({
       type: event.type,
+      at: event.serverTime.toISOString(),
+      lat: event.lat,
+      lng: event.lng,
       distanceM: event.distanceM,
       insideFence: event.insideFence,
       accuracyM: event.accuracyM,

@@ -1,13 +1,10 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-import { MAP_TILES, type BoardVisit, type LatLng, type VisitStatus } from '@carevisit/shared';
+import { useCallback, useState } from 'react';
+import { MAP_TILES, type BoardVisit, type VisitStatus } from '@carevisit/shared';
 import { firstName, lookOf, statusNames } from '../lib/board';
 import { ClientDoor } from './ClientDoor';
-
-const credit =
-  '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>';
+import { MAP_CREDIT, MapPin } from './MapPin';
 
 const rings: Record<VisitStatus, string> = {
   done: 'ring-[3px] ring-white',
@@ -38,7 +35,7 @@ export default function BoardMap({ visits, openId, onOpen }: BoardMapProps) {
         paddingBottomRight: [50, 30],
         maxZoom: 16,
       });
-      L.tileLayer(MAP_TILES, { maxZoom: 19, attribution: credit }).addTo(made);
+      L.tileLayer(MAP_TILES, { maxZoom: 19, attribution: MAP_CREDIT }).addTo(made);
       setMap(made);
       return () => {
         made.remove();
@@ -60,7 +57,7 @@ export default function BoardMap({ visits, openId, onOpen }: BoardMapProps) {
             const { client } = visit;
             const isOpen = visit.id === openId;
             return (
-              <Pin key={visit.id} map={map} lat={client.lat} lng={client.lng} onTop={isOpen}>
+              <MapPin key={visit.id} map={map} lat={client.lat} lng={client.lng} onTop={isOpen}>
                 <button
                   type="button"
                   onClick={() => {
@@ -78,43 +75,10 @@ export default function BoardMap({ visits, openId, onOpen }: BoardMapProps) {
                     {firstName(client.name)}
                   </span>
                 </button>
-              </Pin>
+              </MapPin>
             );
           })
         : null}
     </>
   );
-}
-
-interface PinProps extends LatLng {
-  map: L.Map;
-  onTop: boolean;
-  children: ReactNode;
-}
-
-/** Puts ordinary React content at a place on the map. */
-function Pin({ map, lat, lng, onTop, children }: PinProps) {
-  const [content] = useState(() => document.createElement('div'));
-  const [marker] = useState(() =>
-    // The button inside takes the clicks and the keyboard, not the marker.
-    L.marker([lat, lng], {
-      icon: L.divIcon({ html: content, className: 'map-pin', iconSize: [0, 0] }),
-      interactive: false,
-      keyboard: false,
-    }),
-  );
-  useEffect(() => {
-    L.DomEvent.disableClickPropagation(content);
-    marker.addTo(map);
-    return () => {
-      marker.remove();
-    };
-  }, [map, marker, content]);
-  useEffect(() => {
-    marker.setLatLng([lat, lng]);
-  }, [marker, lat, lng]);
-  useEffect(() => {
-    marker.setZIndexOffset(onTop ? 10_000 : 0);
-  }, [marker, onTop]);
-  return createPortal(children, content);
 }

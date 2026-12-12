@@ -168,7 +168,7 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | 5. Check-in and check-out (done 12 December 2026, checked on a real phone) | GPS, fence check, reasons for outside or late | A phone checks in at a real location |
 | 6. Visit status | No longer a step of its own: the server works out late, missed and missing check-outs each time visits are read | Covered by steps 5 and 7 |
 | 7. Live board (built 12 December 2026) | Timeline, map, visit panel and a 10-second check for news | A phone check-in appears without a refresh |
-| 8. Exceptions and audit | Approve or correct with a reason, full history | Every change shows who, what and why |
+| 8. Exceptions and audit (built 12 December 2026) | Approve or correct with a reason, full history | Every change shows who, what and why |
 | 9. Voice note | Record, upload, queue, transcribe, English note | A recording becomes a draft note |
 | 10. Review and confirm | Note in the caregiver's language, English version, original transcript, editing | Nothing is final until the caregiver confirms |
 | 11. Concerns feed | Flagged changes, acknowledge button | "Pain in the leg" appears for the office |
@@ -193,7 +193,9 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | Open exception during a visit | Stays `in_progress` with a warning badge; becomes `exception` at check-out |
 | Resolving an exception | Recomputes the status instead of always setting `done` |
 | Concerns | Get their own table, for IDs and acknowledgement |
-| Correcting a visit | The resolve request also accepts corrected times |
+| Reviewing a visit | One decision settles every problem of a visit, with a reason. It is refused if something new happened since the office opened the visit |
+| Correcting a visit | The approval also accepts corrected times. What the phone recorded never changes, and the history shows both times |
+| Check-out after the office closed a visit | Refused, so a late tap cannot change the time the office saved |
 | `agency_id` | Added to every table |
 | App language | Phone app in English, Tamil and Hindi first; the dashboard stays in English |
 | Review screen | Shows the note in the caregiver's language first, with the English version below; needs one more AI output per note |

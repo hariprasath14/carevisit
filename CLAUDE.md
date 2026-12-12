@@ -50,6 +50,7 @@ Other files to read when they matter:
 - **Check-in and check-out.** Both go through `checkVisit` in `apps/api/src/visits/check.ts`, which locks the visit. Check-in opens 60 minutes before the planned start and closes at the planned end (`checkInWindow` in `packages/shared`). Sending the same check again returns the saved one. On the phone, `useCheck` runs the steps and `CheckSheet` shows them. Read the location only during a check. A reason is sent with the position it was asked about, not a new one.
 - **Map on the phone.** The check-in and check-out panel shows one real map (`AreaMap`, laid out by `fitMap` in `packages/shared`) from "Finding you" to "Checked in". It uses OpenStreetMap tiles, so keep the credit visible and load only the tiles on screen. Load them with `useMapTiles`, never straight from `Image`: on Android that does not send the app's own User-Agent, and the map is blocked. The drawing (`AerialView`) is the backup.
 - **Dashboard board.** `TodayPage` shows `Timeline` or `BoardMap` (Leaflet, loaded only when opened). The words and rules are in `apps/web/src/lib/board.ts`, with tests. Any page opens the shared `VisitPanel` with `useOpenVisit`, which keeps the visit in the page address. Use `say` for short messages.
+- **Reviewing a visit.** `GET /review` lists every visit with an open problem, on any day. `approveVisit` in `apps/api/src/visits/review.ts` settles all of a visit's problems at once, always with a reason, and writes the audit row. The office sends the problems it saw; if there are others by now, the answer is 409 and nothing is saved. Corrected times change `visits` only, never `visit_events`. On the dashboard, the words are in `apps/web/src/lib/review.ts`, with tests, and typed clock times go through `nearestTime`, which works across midnight.
 - **Care tasks.** Only the visit's own caregiver can tick a task, and only between check-in and check-out. The check is part of the database update.
 - **Phone words.** Every word on the phone comes from `apps/mobile/src/i18n/strings.ts`, in all three languages. Use the app's own `Text` component, which picks the right font. Task names are translated by key; a task without a translation shows the office's own words.
 - **Roles.** Two roles: `caregiver` (sees only their own visits) and `coordinator` (sees the whole agency). JWT auth.
@@ -132,8 +133,8 @@ Every table also has `agency_id`, including those that do not list it below.
 - `GET /visits/:id`
 - `POST /visits/:id/check-in` and `POST /visits/:id/check-out`: body `{ lat, lng, accuracyM, deviceTime, reasonCode?, reasonComment? }`. The server checks the fence with PostGIS `ST_DWithin` and never trusts the phone's verdict. Returns the event, the distance, whether it was inside the fence, and whether a reason is needed (HTTP 422 with `reasonRequired: true` if a reason is missing).
 - `PATCH /visits/:id/tasks/:taskId`
-- `GET /board?date=` (coordinator), `GET /exceptions?status=open`, `POST /exceptions/:id/resolve` with `{ note, checkedInAt?, checkedOutAt? }` for corrected times
-- `GET /visits/:id/audit`
+- `GET /board?date=` (coordinator), `GET /review`, `POST /visits/:id/approve` with `{ reason, problems, checkedInAt?, checkedOutAt? }` for corrected times
+- `GET /visits/:id/audit`: check-ins, check-outs and office changes, oldest first
 - Notes and concerns: `POST /visits/:id/notes/upload-url` (signed S3 upload link), `POST /notes/:id/process` (transcribe and structure), `PATCH /notes/:id`, `POST /notes/:id/confirm`, `GET /concerns`, `POST /concerns/:id/ack`
 - Exports: `GET /exports/evv?from=&to=&format=csv|json`, `GET /timesheets?week=`
 - Live updates: the dashboard asks `GET /board` again every 10 seconds. Socket.IO may come later.

@@ -12,6 +12,7 @@ import { HttpError } from '../http-error';
 import { getVisit } from './detail';
 import { measureFence } from './fence';
 import { visitsFor } from './list';
+import { lockVisit } from './lock';
 import { isCheckOutMissing, LATE_AFTER_MIN, visitStatus } from './status';
 
 const MINUTE = 60_000;
@@ -34,9 +35,7 @@ export async function checkVisit(
 ): Promise<CheckResult> {
   const event = await db.$transaction(async (tx) => {
     // One check at a time for each visit, so a double tap cannot save two.
-    await tx.$queryRaw`
-      SELECT id FROM visits
-      WHERE id = ${visitId}::uuid AND agency_id = ${user.agencyId}::uuid FOR UPDATE`;
+    await lockVisit(tx, user, visitId);
     const visit = await tx.visit.findFirst({
       where: { ...visitsFor(user), id: visitId },
       include: {
@@ -118,6 +117,8 @@ export async function checkVisit(
 function refuseIfNotNow(visit: Prisma.VisitModel, type: CheckType, now: Date): void {
   if (type === 'check_out') {
     if (!visit.checkedInAt) throw new HttpError(409, 'Check in first');
+    // The office already gave it an end time. A later tap must not change that.
+    if (visit.checkedOutAt) throw new HttpError(409, 'The office has already closed this visit');
     return;
   }
   const window = checkInWindow(visit, now);

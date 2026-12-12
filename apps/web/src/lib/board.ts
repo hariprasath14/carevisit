@@ -36,6 +36,12 @@ export const dayName = (date: string): string =>
     .format(new Date(`${date}T00:00:00Z`))
     .replace(',', '');
 
+/** A calendar day such as "12 Dec". */
+export const dayShort = (date: string): string =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
+
 /** In the order the day's counts are shown. */
 export const statusNames: Record<VisitStatus, string> = {
   done: 'Done',

@@ -28,6 +28,14 @@
   }
 }
 
+/* For a part of the page that scrolls by itself. */
+@utility part-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cfcfd8 transparent;
+}
+
 @layer base {
   html {
     color-scheme: light;

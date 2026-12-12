@@ -4,7 +4,7 @@ A home care aide checks in at the client's door by GPS, speaks the visit note in
 
 This is a portfolio project. All people, addresses and visits are made up.
 
-**Status:** the base setup, database, sign-in, today's visits, check-in and check-out, and the office board are done. Reviewing problems and voice notes come next.
+**Status:** the base setup, database, sign-in, today's visits, check-in and check-out, the office board, and reviewing problems are done. Voice notes come next.
 
 ## What is inside
 
@@ -64,7 +64,17 @@ The dashboard's **Today** page shows every caregiver's day as a timeline or on a
 - Late and missed visits, and check-outs missing 30 minutes after the planned end, are worked out each time the board loads.
 - The map uses OpenStreetMap and shows the area around `DEMO_HOME_LAT` and `DEMO_HOME_LNG`. Use a public place there before you share a screenshot.
 
-The caregivers are made up. Two of them have a free stock photo, only for show: the people in the photos have nothing to do with this project. The photo beside Priya Raman is by [Ravibabu nannam on Pexels](https://www.pexels.com/photo/portrait-of-a-woman-in-traditional-attire-31521632/).
+### Reviewing problems
+
+**Needs review** lists every visit with a problem: away from the client's home, a late check-in, a weak GPS reading or no check-out.
+
+- The office sees what happened on a map or against the planned times, then approves the visit or corrects its times. A reason is always needed.
+- Each visit keeps its history: who changed what, when and why, with the old and new times. History rows cannot be changed or deleted, and the phone's own record stays as it was.
+- If something new happens while someone is looking at a visit, the approval is refused and they are asked to look again.
+
+### Photos
+
+The caregivers are made up. Two of them have a free stock photo, only for show: the people in the photos have nothing to do with this project. The photo beside Priya Raman is by [Ravibabu nannam on Pexels](https://www.pexels.com/photo/portrait-of-a-woman-in-traditional-attire-31521632/), and the one beside David Kim is by [Yogendra Singh on Pexels](https://www.pexels.com/photo/man-in-blue-and-red-zip-up-hoodie-4662564/).
 
 ## Check in and check out
 

@@ -1,6 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { checkSchema, updateTaskSchema, visitDaySchema } from '@carevisit/shared';
+import {
+  approveVisitSchema,
+  checkSchema,
+  updateTaskSchema,
+  visitDaySchema,
+} from '@carevisit/shared';
 import { requireRole, requireUser, signedInUser } from '../auth/middleware';
 import type { Tokens } from '../auth/token';
 import type { Db } from '../db';
@@ -8,6 +13,7 @@ import { parseInput } from '../http-error';
 import { checkVisit } from './check';
 import { getVisit, setTask } from './detail';
 import { getBoard, listVisits } from './list';
+import { approveVisit, getHistory, listToReview } from './review';
 
 const visitParams = z.object({ id: z.uuid() });
 const taskParams = visitParams.extend({ taskId: z.uuid() });
@@ -24,6 +30,21 @@ export function visitRoutes(db: Db, tokens: Tokens): Router {
   router.get('/board', signedIn, requireRole('coordinator'), async (req, res) => {
     const { date } = parseInput(visitDaySchema, req.query);
     res.json(await getBoard(db, signedInUser(res), date));
+  });
+
+  router.get('/review', signedIn, requireRole('coordinator'), async (_req, res) => {
+    res.json(await listToReview(db, signedInUser(res)));
+  });
+
+  router.post('/visits/:id/approve', signedIn, requireRole('coordinator'), async (req, res) => {
+    const { id } = parseInput(visitParams, req.params);
+    const input = parseInput(approveVisitSchema, req.body);
+    res.json(await approveVisit(db, signedInUser(res), id, input));
+  });
+
+  router.get('/visits/:id/audit', signedIn, requireRole('coordinator'), async (req, res) => {
+    const { id } = parseInput(visitParams, req.params);
+    res.json(await getHistory(db, signedInUser(res), id));
   });
 
   router.get('/visits/:id', signedIn, async (req, res) => {

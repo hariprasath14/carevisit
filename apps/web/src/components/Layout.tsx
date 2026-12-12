@@ -1,5 +1,6 @@
 import type { CurrentUser } from '@carevisit/shared';
 import { NavLink, Outlet } from 'react-router';
+import { useReviewQueue } from '../lib/review-queue';
 import { signOut } from '../lib/session';
 import { Icon, type IconName } from './Icon';
 import { Logo } from './Logo';
@@ -14,6 +15,7 @@ const links: { to: string; label: string; icon: IconName }[] = [
 ];
 
 export function Layout({ user }: { user: CurrentUser }) {
+  const toReview = useReviewQueue().data?.visits.length ?? 0;
   return (
     <div className="grid h-dvh grid-cols-[76px_minmax(0,1fr)] lg:grid-cols-[216px_minmax(0,1fr)]">
       <nav
@@ -30,13 +32,18 @@ export function Layout({ user }: { user: CurrentUser }) {
             end={to === '/'}
             title={label}
             className={({ isActive }) =>
-              `flex min-h-11 items-center gap-3 rounded-xl px-3 font-medium hover:bg-fill ${
+              `relative flex min-h-11 items-center gap-3 rounded-xl px-3 font-medium hover:bg-fill ${
                 isActive ? 'bg-fill text-ink [&_svg]:text-brand' : 'text-soft'
               }`
             }
           >
             <Icon name={icon} />
             <span className="sr-only lg:not-sr-only">{label}</span>
+            {to === '/review' && toReview > 0 ? (
+              <span className="absolute top-0 right-0 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[13px] font-semibold text-white lg:static lg:ml-auto lg:h-6 lg:min-w-6">
+                {toReview}
+              </span>
+            ) : null}
           </NavLink>
         ))}
         <div className="mt-auto lg:px-3">

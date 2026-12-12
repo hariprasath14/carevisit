@@ -10,12 +10,6 @@ function Page({ title, children }: { title: string; children: React.ReactNode })
 
 const Empty = ({ text }: { text: string }) => <p className="mt-2 text-soft">{text}</p>;
 
-export const ReviewPage = () => (
-  <Page title="Needs review">
-    <Empty text="Check-in problems and concerns will appear here." />
-  </Page>
-);
-
 export const VisitsPage = () => (
   <Page title="Visits">
     <Empty text="Every visit for the day will appear here." />

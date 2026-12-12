@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router';
 import { todayIn, type VisitCheck, type VisitDetail } from '@carevisit/shared';
 import { api } from '../lib/api';
 import {
   dayName,
+  dayShort,
   distanceText,
   firstName,
   lookOf,
@@ -17,6 +19,7 @@ import {
 } from '../lib/board';
 import { say } from '../lib/message';
 import { useOpenVisit } from '../lib/open-visit';
+import { historyText } from '../lib/review';
 import { useNow } from '../lib/use-now';
 import { Button } from './Button';
 import { FrontDoor } from './FrontDoor';
@@ -58,7 +61,7 @@ export function VisitPanel({ timeZone }: { timeZone: string }) {
     <aside
       aria-label="Visit details"
       inert={!isOpen}
-      className={`fixed inset-y-0 right-0 z-20 w-[min(440px,100vw)] overflow-y-auto bg-white [scrollbar-color:#cfcfd8_transparent] [scrollbar-width:thin] shadow-[-24px_0_60px_-30px_#19192255] duration-350 ease-out ${
+      className={`fixed inset-y-0 right-0 z-20 w-[min(440px,100vw)] bg-white shadow-[-24px_0_60px_-30px_#19192255] duration-350 ease-out ${
         isOpen
           ? 'transition-[translate]'
           : 'invisible translate-x-full transition-[translate,visibility]'
@@ -69,12 +72,15 @@ export function VisitPanel({ timeZone }: { timeZone: string }) {
         type="button"
         onClick={close}
         aria-label="Close visit"
-        className="absolute top-4 right-4 z-10 grid size-[42px] cursor-pointer place-items-center rounded-full bg-white"
+        className="absolute top-4 right-4 z-10 grid size-[42px] cursor-pointer place-items-center rounded-full bg-white shadow-[0_1px_6px_#1919222e]"
       >
         <Icon name="close" />
       </button>
       {visit.data ? (
-        <Contents key={visit.data.id} visit={visit.data} timeZone={timeZone} />
+        // Only this part scrolls, so the button above stays in reach.
+        <div key={visit.data.id} className="part-scroll h-full">
+          <Contents visit={visit.data} timeZone={timeZone} />
+        </div>
       ) : (
         <div className="px-6 pt-24 text-soft">
           {visit.isError ? (
@@ -95,6 +101,7 @@ export function VisitPanel({ timeZone }: { timeZone: string }) {
 function Contents({ visit, timeZone }: { visit: VisitDetail; timeZone: string }) {
   const { client, caregiver, checkedInAt, checkedOutAt, problems, status } = visit;
   const now = useNow();
+  const navigate = useNavigate();
   const time = (value: string) => timeIn(timeZone, new Date(value));
   const name = firstName(caregiver.name);
   const left = checkedOutAt
@@ -110,14 +117,14 @@ function Contents({ visit, timeZone }: { visit: VisitDetail; timeZone: string })
         <h2 className="text-[26px] font-semibold tracking-tight">{client.name}</h2>
         <p className="mt-1 text-soft">{client.address}</p>
 
-        {problems.map((type) => (
-          <p
-            key={type}
-            className="mt-4 rounded-2xl bg-review-fill px-[18px] py-3.5 font-medium text-review"
-          >
-            {problemName(type, visit)}
-          </p>
-        ))}
+        {problems.length > 0 ? (
+          <div className="mt-4 flex items-center justify-between gap-3.5 rounded-2xl bg-review-fill py-3 pr-3.5 pl-[18px] font-medium text-review">
+            <span>{problems.map((type) => problemName(type, visit)).join(', ')}</span>
+            <Button look="dark" onClick={() => void navigate(`/review?item=${visit.id}`)}>
+              Review
+            </Button>
+          </div>
+        ) : null}
         {status === 'late' || status === 'missed' ? (
           <div className="mt-4 flex items-center justify-between gap-3.5 rounded-2xl bg-alert-fill py-3 pr-3.5 pl-[18px] font-medium text-alert">
             <span>
@@ -182,7 +189,40 @@ function Contents({ visit, timeZone }: { visit: VisitDetail; timeZone: string })
             </ul>
           </>
         ) : null}
+        {checkedInAt ? <History visit={visit} timeZone={timeZone} /> : null}
       </div>
+    </>
+  );
+}
+
+/** What the phone recorded, and every change the office made since. */
+function History({ visit, timeZone }: { visit: VisitDetail; timeZone: string }) {
+  // Asked for again when the visit changes.
+  const history = useQuery({
+    queryKey: ['history', visit.id, visit.checkedOutAt, visit.problems],
+    queryFn: ({ signal }) => api.visitHistory(visit.id, signal),
+  });
+  if (!history.data) return null;
+  const dayOf = (value: string) => todayIn(timeZone, new Date(value));
+  return (
+    <>
+      <Heading>History</Heading>
+      <ol>
+        {history.data.entries.map((entry) => (
+          <li
+            key={`${entry.type} ${entry.at}`}
+            className="grid grid-cols-[76px_minmax(0,1fr)] py-[7px]"
+          >
+            <span className="text-soft">
+              {timeIn(timeZone, new Date(entry.at))}
+              {dayOf(entry.at) === dayOf(visit.scheduledStart) ? null : (
+                <span className="block text-sm">{dayShort(dayOf(entry.at))}</span>
+              )}
+            </span>
+            <span className="wrap-anywhere">{historyText(entry, timeZone)}</span>
+          </li>
+        ))}
+      </ol>
     </>
   );
 }

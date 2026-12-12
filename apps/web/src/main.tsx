@@ -6,7 +6,8 @@ import { shouldRetry } from '@carevisit/shared';
 import { Layout } from './components/Layout';
 import './index.css';
 import { onSessionChange, useSession } from './lib/session';
-import { NotFoundPage, ReportsPage, ReviewPage, VisitsPage } from './pages/pages';
+import { NotFoundPage, ReportsPage, VisitsPage } from './pages/pages';
+import { ReviewPage } from './pages/ReviewPage';
 import { SignInPage } from './pages/SignInPage';
 import { TodayPage } from './pages/TodayPage';
 
@@ -23,7 +24,7 @@ function App() {
     <Routes>
       <Route element={<Layout user={session.user} />}>
         <Route index element={<TodayPage timeZone={session.user.agency.timeZone} />} />
-        <Route path="review" element={<ReviewPage />} />
+        <Route path="review" element={<ReviewPage timeZone={session.user.agency.timeZone} />} />
         <Route path="visits" element={<VisitsPage />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="*" element={<NotFoundPage />} />

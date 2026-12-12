@@ -59,6 +59,21 @@ export function PasswordField({ label, invalid = false, ...props }: Omit<FieldPr
   );
 }
 
+interface TextAreaProps extends Omit<ComponentProps<'textarea'>, 'id'> {
+  label: string;
+}
+
+/** A field for a few sentences. Anything inside it goes between the label and the field. */
+export function TextArea({ label, children, ...props }: TextAreaProps) {
+  const id = useId();
+  return (
+    <Labelled id={id} label={label}>
+      {children}
+      <textarea id={id} rows={3} className={`${box} resize-y py-3 ${edge(false)}`} {...props} />
+    </Labelled>
+  );
+}
+
 export function Checkbox({ label, ...props }: ComponentProps<'input'> & { label: string }) {
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-2.5">

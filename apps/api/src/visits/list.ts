@@ -44,12 +44,16 @@ export function toSummary(visit: VisitRow, now: Date): VisitSummary {
   };
 }
 
+/** What the office still has to look at. A missing check-out is worked out, so no job has to run. */
+export function openProblems(visit: VisitRow, now: Date): ExceptionType[] {
+  const problems = new Set<ExceptionType>(visit.exceptions.map(({ type }) => type));
+  if (isCheckOutMissing(visit, now)) problems.add('missing_check_out');
+  return [...problems];
+}
+
 /** Adds where the visit is, who to call and what needs a look. */
 export function toBoardVisit(visit: VisitRow, now: Date): BoardVisit {
   const summary = toSummary(visit, now);
-  const problems = new Set<ExceptionType>(visit.exceptions.map(({ type }) => type));
-  // Worked out on each read, so no job has to run every minute.
-  if (isCheckOutMissing(visit, now)) problems.add('missing_check_out');
   return {
     ...summary,
     client: { ...summary.client, lat: visit.client.lat, lng: visit.client.lng },
@@ -60,7 +64,7 @@ export function toBoardVisit(visit: VisitRow, now: Date): BoardVisit {
     },
     checkedInAt: visit.checkedInAt?.toISOString() ?? null,
     checkedOutAt: visit.checkedOutAt?.toISOString() ?? null,
-    problems: [...problems],
+    problems: openProblems(visit, now),
   };
 }
 
