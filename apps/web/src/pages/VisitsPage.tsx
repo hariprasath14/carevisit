@@ -1,221 +1,164 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Fragment } from 'react';
-import { useSearchParams } from 'react-router';
-import { todayIn, type BoardVisit } from '@carevisit/shared';
-import { FilterField, FilterSelect } from '../components/Filters';
-import { LoadProblem } from '../components/LoadProblem';
-import { PeriodPicker } from '../components/PeriodPicker';
+import type { ReactNode } from 'react';
+import { todayIn } from '@carevisit/shared';
+import { DaysPicker } from '../components/DaysPicker';
+import { DayTable } from '../components/DayTable';
+import { PeopleFilters, usePeople } from '../components/Filters';
+import { Icon } from '../components/Icon';
+import { Loaded, Nothing, Page, PageContent, PageHeader, PageTitle } from '../components/Page';
+import { Segments } from '../components/Segments';
 import { StatusBadge } from '../components/StatusBadge';
-import { CaregiverName, Cell, ClientName, Head, OpenRow, Table } from '../components/Table';
+import { WeekGrid } from '../components/WeekGrid';
+import { useAddress } from '../lib/address';
 import { api } from '../lib/api';
-import { lookOf, REFRESH_MS, serviceNames, statusNames } from '../lib/board';
+import { countLooks, REFRESH_MS, statusNames } from '../lib/board';
+import { useOpenPerson } from '../lib/open-person';
 import { useOpenVisit } from '../lib/open-visit';
-import { readPeriod } from '../lib/period';
+import { useDays } from '../lib/period';
 import { useNow } from '../lib/use-now';
-import {
-  actualText,
-  byDay,
-  dayTitle,
-  filterVisits,
-  isStatus,
-  timesText,
-  type VisitDay,
-} from '../lib/visit-list';
+import { filterVisits, isIssue, isStatus, issueNames, type RowKind } from '../lib/visit-list';
 
-const statusOptions = [
-  { value: '', label: 'Every status' },
-  ...Object.entries(statusNames).map(([value, label]) => ({ value, label })),
-];
+const rowKinds: Record<RowKind, string> = { client: 'Clients', caregiver: 'Caregivers' };
 
-/** Finds any visit: by dates, client, caregiver, street or status. */
+/** Every visit of a week as a grid, or of one day as a list. */
 export function VisitsPage({ timeZone }: { timeZone: string }) {
-  const [params, setParams] = useSearchParams();
-  const { open } = useOpenVisit();
-  const today = todayIn(timeZone, new Date(useNow()));
-  const { period, problem } = readPeriod(params, today);
+  const { params, change } = useAddress();
+  const { open: openVisit } = useOpenVisit();
+  const { open: openPerson } = useOpenPerson();
+  const people = usePeople();
+  const now = useNow();
+  const today = todayIn(timeZone, new Date(now));
+  const days = useDays(today);
+  const { period } = days;
 
   const list = useQuery({
     queryKey: ['visits', period],
     queryFn: ({ signal }) => api.visitsBetween(period, signal),
-    enabled: !problem,
     refetchInterval: REFRESH_MS,
     placeholderData: keepPreviousData,
   });
 
-  const search = params.get('search') ?? '';
-  const status = params.get('status');
-  const caregiverId = params.get('caregiver');
-  const change = (values: Record<string, string>) => {
-    setParams(
-      (old) => {
-        for (const [key, value] of Object.entries(values)) {
-          if (value) old.set(key, value);
-          else old.delete(key);
-        }
-        return old;
-      },
-      { replace: true },
-    );
-  };
+  const [wantedStatus, wantedIssue] = [params.get('status'), params.get('issue')];
+  const status = isStatus(wantedStatus) ? wantedStatus : null;
+  const issue = isIssue(wantedIssue) ? wantedIssue : null;
+  const rows = params.get('rows') === 'caregiver' ? 'caregiver' : 'client';
 
-  const visits = filterVisits(list.data?.visits ?? [], {
-    search,
-    status: isStatus(status) ? status : null,
-    caregiverId,
-  });
+  const visits = filterVisits(list.data?.visits ?? [], people);
+  const shown = filterVisits(visits, { status, issue });
+  const counts = countLooks(visits);
+  // A chosen status stays, also in days that have none.
+  if (status && !counts.some((count) => count.status === status)) counts.push({ status, count: 0 });
 
   return (
-    <>
-      <title>Visits · CareVisit</title>
-      <h1 className="text-3xl font-semibold tracking-tight">Visits</h1>
-      <div role="search" className="mt-5 mb-2 flex flex-wrap items-center gap-2.5">
-        <FilterField
-          type="search"
-          label="Search visits"
-          placeholder="Client, caregiver or street"
-          value={search}
-          onChange={({ target }) => {
-            change({ search: target.value });
-          }}
-          className="max-w-[330px] flex-[1_1_220px]"
-        />
-        <PeriodPicker today={today} />
-        <FilterSelect
-          label="Status"
-          options={statusOptions}
-          value={status ?? ''}
-          onChange={(value) => {
-            change({ status: value });
-          }}
-        />
-        <FilterSelect
-          label="Caregiver"
-          options={[
-            { value: '', label: 'Every caregiver' },
-            ...(list.data?.caregivers ?? []).map(({ id, name }) => ({ value: id, label: name })),
-          ]}
-          value={caregiverId ?? ''}
-          onChange={(value) => {
-            change({ caregiver: value });
-          }}
-        />
-        {search || status || caregiverId ? (
-          <button
-            type="button"
+    <Page title="Visits">
+      <PageHeader>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <PageTitle>Visits</PageTitle>
+          <DaysPicker days={days} today={today} />
+        </div>
+        <PeopleFilters />
+      </PageHeader>
+
+      <div className="mt-4 mb-2 flex flex-wrap items-start justify-between gap-x-7 gap-y-2 lg:flex-nowrap">
+        <div role="group" aria-label="Show" className="-mx-3 flex flex-wrap gap-1">
+          <CountButton
+            count={visits.length}
+            isOn={!status && !issue}
             onClick={() => {
-              change({ search: '', status: '', caregiver: '' });
+              change({ status: '', issue: '' });
             }}
-            className="min-h-11 cursor-pointer px-1 font-semibold underline underline-offset-4"
           >
-            Clear
-          </button>
+            All visits
+          </CountButton>
+          {counts.map(({ status: one, count }) => (
+            <CountButton
+              key={one}
+              count={count}
+              isOn={status === one}
+              onClick={() => {
+                change({ status: status === one ? '' : one, issue: '' });
+              }}
+              picture={<StatusBadge status={one} />}
+            >
+              {statusNames[one]}
+            </CountButton>
+          ))}
+          {issue ? (
+            <CountButton
+              count={filterVisits(visits, { issue }).length}
+              isOn
+              onClick={() => {
+                change({ issue: '' });
+              }}
+            >
+              {issueNames[issue]}
+              <span className="sr-only">, show all again</span>
+              <Icon name="close" size={16} />
+            </CountButton>
+          ) : null}
+        </div>
+        {days.length === 'week' ? (
+          <Segments
+            label="Rows"
+            options={rowKinds}
+            value={rows}
+            onChange={(next) => {
+              change({ rows: next === 'client' ? '' : next });
+            }}
+          />
         ) : null}
       </div>
 
-      {problem ? null : list.data ? (
-        <div className={list.isPlaceholderData ? 'opacity-50' : ''}>
-          {visits.length > 0 ? (
-            <VisitTable
-              days={byDay(visits, timeZone, today)}
-              today={today}
-              timeZone={timeZone}
-              onOpen={open}
-            />
-          ) : (
-            <p className="py-8 text-soft">No visits match. Try other dates or clear the filters.</p>
-          )}
-        </div>
-      ) : (
-        <div className="py-8 text-soft">
-          {list.isError ? (
-            <LoadProblem
-              error={list.error}
-              text="The visits could not be loaded."
-              onRetry={() => void list.refetch()}
-            />
-          ) : (
-            <p>Loading the visits</p>
-          )}
-        </div>
-      )}
-    </>
+      <Loaded query={list} what="visits">
+        {({ from, to }, isOld) => (
+          <PageContent key={`${from} ${to}`} isOld={isOld}>
+            {shown.length === 0 ? (
+              <Nothing>
+                {visits.length === 0
+                  ? 'No visits in these days. Try other days or clear the filters.'
+                  : 'No visits match.'}
+              </Nothing>
+            ) : from === to ? (
+              <DayTable visits={shown} timeZone={timeZone} now={now} onOpen={openVisit} />
+            ) : (
+              <WeekGrid
+                visits={shown}
+                rows={rows}
+                issue={issue}
+                period={{ from, to }}
+                today={today}
+                timeZone={timeZone}
+                now={now}
+                onOpenDay={days.openDay}
+                onOpenPerson={openPerson}
+                onOpenVisit={openVisit}
+              />
+            )}
+          </PageContent>
+        )}
+      </Loaded>
+    </Page>
   );
 }
 
-interface VisitTableProps {
-  days: VisitDay[];
-  today: string;
-  timeZone: string;
-  onOpen: (id: string) => void;
+interface CountButtonProps {
+  count: number;
+  isOn: boolean;
+  onClick: () => void;
+  picture?: ReactNode;
+  children: ReactNode;
 }
 
-const VisitTable = ({ days, today, timeZone, onOpen }: VisitTableProps) => (
-  <Table>
-    <thead>
-      <tr>
-        <Head>Client</Head>
-        <Head>Caregiver</Head>
-        <Head>Service</Head>
-        <Head>Planned</Head>
-        <Head>Actual</Head>
-        <Head>Status</Head>
-      </tr>
-    </thead>
-    <tbody>
-      {days.map(({ date, visits }, i) => (
-        <Fragment key={date}>
-          <tr>
-            <th
-              scope="rowgroup"
-              colSpan={6}
-              className={`pb-2.5 text-left text-base font-semibold ${i === 0 ? 'pt-3' : 'pt-7'}`}
-            >
-              {dayTitle(date, today)}
-              <span className="ml-2 text-[15px] font-normal text-soft">
-                {visits.length} {visits.length === 1 ? 'visit' : 'visits'}
-              </span>
-            </th>
-          </tr>
-          {visits.map((visit) => (
-            <VisitRow key={visit.id} visit={visit} timeZone={timeZone} onOpen={onOpen} />
-          ))}
-        </Fragment>
-      ))}
-    </tbody>
-  </Table>
+/** How many visits there are of one kind. A click shows only those. */
+const CountButton = ({ count, isOn, onClick, picture, children }: CountButtonProps) => (
+  <button
+    type="button"
+    aria-pressed={isOn}
+    onClick={onClick}
+    className="flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-3 font-medium whitespace-nowrap text-soft hover:bg-[#fafafb] aria-pressed:bg-fill aria-pressed:text-ink"
+  >
+    {picture}
+    <b className="text-ink tabular-nums">{count}</b>
+    {children}
+  </button>
 );
-
-interface VisitRowProps {
-  visit: BoardVisit;
-  timeZone: string;
-  onOpen: (id: string) => void;
-}
-
-function VisitRow({ visit, timeZone, onOpen }: VisitRowProps) {
-  const look = lookOf(visit);
-  return (
-    <OpenRow
-      onClick={() => {
-        onOpen(visit.id);
-      }}
-    >
-      <Cell>
-        <ClientName client={visit.client} isOpen={visit.status === 'in_progress'}>
-          {visit.client.address}
-        </ClientName>
-      </Cell>
-      <Cell>
-        <CaregiverName caregiver={visit.caregiver} />
-      </Cell>
-      <Cell>{serviceNames[visit.serviceType]}</Cell>
-      <Cell>{timesText(timeZone, visit.scheduledStart, visit.scheduledEnd)}</Cell>
-      <Cell className={visit.checkedInAt ? '' : 'text-soft'}>{actualText(visit, timeZone)}</Cell>
-      <Cell>
-        <span className="flex items-center gap-2">
-          <StatusBadge status={look} />
-          {statusNames[look]}
-        </span>
-      </Cell>
-    </OpenRow>
-  );
-}

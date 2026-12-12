@@ -1,83 +1,74 @@
-import { addDays, daysBetween, MAX_DAYS, weekOf, type Period } from '@carevisit/shared';
-
-/** The periods to choose from, on the Visits and Reports pages. */
-export const periodNames = {
-  today: 'Today',
-  yesterday: 'Yesterday',
-  week: 'This week',
-  last: 'Last week',
-  pick: 'Choose dates',
-};
-export type PeriodChoice = keyof typeof periodNames;
-
-export const isChoice = (value: string | null): value is PeriodChoice =>
-  value !== null && Object.hasOwn(periodNames, value);
+import { addDays, weekOf, type Period } from '@carevisit/shared';
+import { useAddress } from './address';
+import { dayName } from './board';
 
 /** A real calendar day from the page address. */
 export const isDay = (value: string | null): value is string =>
   value !== null && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 
-function weekAround(date: string): Period {
+export type Length = 'day' | 'week';
+
+interface ShownDays {
+  length: Length;
+  period: Period;
+}
+
+function periodAround(length: Length, date: string): Period {
+  if (length === 'day') return { from: date, to: date };
   const days = weekOf(date);
   return { from: days[0] ?? date, to: days.at(-1) ?? date };
 }
 
-function periodOf(choice: Exclude<PeriodChoice, 'pick'>, today: string): Period {
-  switch (choice) {
-    case 'today':
-      return { from: today, to: today };
-    case 'yesterday':
-      return { from: addDays(today, -1), to: addDays(today, -1) };
-    case 'week':
-      return weekAround(today);
-    case 'last':
-      return weekAround(addDays(today, -7));
-  }
+const holds = ({ from, to }: Period, date: string) => from <= date && date <= to;
+
+/** One day or one week from the page address. This week if there is none. */
+export function readDays(params: URLSearchParams, today: string, latest?: string): ShownDays {
+  const length = params.get('show') === 'day' ? 'day' : 'week';
+  const wanted = params.get('on');
+  const date = isDay(wanted) ? wanted : today;
+  return { length, period: periodAround(length, latest && date > latest ? latest : date) };
 }
 
-interface ShownPeriod {
-  choice: PeriodChoice;
-  period: Period;
-  /** Why these dates cannot be used, or null. */
-  problem: string | null;
+/** The same, for the page address. Today and this week need no date. */
+export function daysAddress(length: Length, date: string, today: string) {
+  const period = periodAround(length, date);
+  return {
+    show: length === 'day' ? 'day' : '',
+    on: holds(period, today) ? '' : period.from,
+  };
 }
 
-/** The period in the page address. This week if there is none. */
-export function readPeriod(params: URLSearchParams, today: string): ShownPeriod {
-  const wanted = params.get('dates');
-  const choice = isChoice(wanted) ? wanted : 'week';
-  if (choice !== 'pick') return { choice, period: periodOf(choice, today), problem: null };
+/** From a week to a day: today if it is in that week, or else the Monday. */
+export const dayIn = (period: Period, today: string): string =>
+  holds(period, today) ? today : period.from;
 
-  const [from, to] = [params.get('from'), params.get('to')];
-  const period = { from: isDay(from) ? from : today, to: isDay(to) ? to : today };
-  const days = daysBetween(period.from, period.to);
-  const problem =
-    days < 1
-      ? 'The first day must be before the last day.'
-      : days > MAX_DAYS
-        ? `Choose ${MAX_DAYS} days or fewer.`
-        : null;
-  return { choice, period, problem };
+/** The days on a page, and how to show other ones. Reports have no days after today. */
+export function useDays(today: string, latest?: string) {
+  const { params, change } = useAddress();
+  const { length, period } = readDays(params, today, latest);
+  const step = length === 'day' ? 1 : 7;
+  return {
+    length,
+    period,
+    isNow: holds(period, today),
+    hasNext: !latest || addDays(period.from, step) <= latest,
+    move: (way: -1 | 1) => {
+      change(daysAddress(length, addDays(period.from, way * step), today));
+    },
+    setLength: (next: Length) => {
+      const date = next === 'day' ? dayIn(period, today) : period.from;
+      change(daysAddress(next, date, today));
+    },
+    openDay: (date: string) => {
+      change(daysAddress('day', date, today), { isNewStep: true });
+    },
+  };
 }
-
-/** Puts a choice in the page address. Choosing dates starts from the days shown now. */
-export function writeChoice(params: URLSearchParams, choice: PeriodChoice, shown: Period): void {
-  for (const key of ['dates', 'from', 'to']) params.delete(key);
-  if (choice === 'pick') writePeriod(params, shown);
-  else if (choice !== 'week') params.set('dates', choice);
-}
-
-/** Puts exact dates in the page address. */
-export function writePeriod(params: URLSearchParams, { from, to }: Period): void {
-  params.set('dates', 'pick');
-  params.set('from', from);
-  params.set('to', to);
-}
+export type Days = ReturnType<typeof useDays>;
 
 const dayParts = (date: string) => {
-  const day = new Date(`${date}T00:00:00Z`);
-  const month = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long' }).format(day);
-  return { day: day.getUTCDate(), month };
+  const [, day = '', month = ''] = dayName(date).split(' ');
+  return { day, month };
 };
 
 /** "7 – 13 December", or "28 December – 3 January". */
@@ -86,4 +77,12 @@ export function periodText({ from, to }: Period): string {
   return first.month === last.month
     ? `${first.day} – ${last.day} ${last.month}`
     : `${first.day} ${first.month} – ${last.day} ${last.month}`;
+}
+
+/** "Today, 13 December", "Saturday 12 December" or the week. */
+export function daysTitle({ length, period }: ShownDays, today: string): string {
+  if (length === 'week') return periodText(period);
+  if (period.from !== today) return dayName(period.from);
+  const { day, month } = dayParts(today);
+  return `Today, ${day} ${month}`;
 }

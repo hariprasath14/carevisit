@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { concernsText, todayIn, type VisitCheck, type VisitDetail } from '@carevisit/shared';
 import { api } from '../lib/api';
@@ -21,12 +21,14 @@ import { say } from '../lib/message';
 import { useOpenVisit } from '../lib/open-visit';
 import { concernKey, historyText } from '../lib/review';
 import { useNow } from '../lib/use-now';
+import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { FrontDoor } from './FrontDoor';
 import { Icon } from './Icon';
 import { LoadProblem } from './LoadProblem';
 import { NoteSection } from './NoteSection';
 import { Fact, Heading, Small } from './PanelParts';
+import { SidePanel } from './SidePanel';
 import { StatusBadge } from './StatusBadge';
 
 /** One visit, sliding in from the right. Every page shares it. */
@@ -44,40 +46,8 @@ export function VisitPanel({ timeZone }: { timeZone: string }) {
     refetchInterval: REFRESH_MS,
   });
 
-  const closeButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!isOpen) return;
-    const before = document.activeElement;
-    closeButton.current?.focus({ preventScroll: true });
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeButton.current?.click();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      if (before instanceof HTMLElement) before.focus({ preventScroll: true });
-    };
-  }, [isOpen]);
-
   return (
-    <aside
-      aria-label="Visit details"
-      inert={!isOpen}
-      className={`fixed inset-y-0 right-0 z-20 w-[min(440px,100vw)] bg-white shadow-[-24px_0_60px_-30px_#19192255] duration-350 ease-out ${
-        isOpen
-          ? 'transition-[translate]'
-          : 'invisible translate-x-full transition-[translate,visibility]'
-      }`}
-    >
-      <button
-        ref={closeButton}
-        type="button"
-        onClick={close}
-        aria-label="Close visit"
-        className="absolute top-4 right-4 z-10 grid size-[42px] cursor-pointer place-items-center rounded-full bg-white shadow-[0_1px_6px_#1919222e]"
-      >
-        <Icon name="close" />
-      </button>
+    <SidePanel label="Visit details" closeLabel="Close visit" isOpen={isOpen} onClose={close}>
       {visit.data ? (
         // Only this part scrolls, so the button above stays in reach.
         <div key={visit.data.id} className="part-scroll h-full">
@@ -96,7 +66,7 @@ export function VisitPanel({ timeZone }: { timeZone: string }) {
           )}
         </div>
       )}
-    </aside>
+    </SidePanel>
   );
 }
 
@@ -166,8 +136,13 @@ function Contents({ visit, timeZone }: { visit: VisitDetail; timeZone: string })
           </Fact>
           <Fact name="Service">{serviceNames[visit.serviceType]}</Fact>
           <Fact name="Caregiver">
-            {caregiver.name}
-            <Small>{caregiver.phone}</Small>
+            <span className="flex items-center gap-2.5">
+              <Avatar person={caregiver} />
+              <span>
+                {caregiver.name}
+                <Small>{caregiver.phone}</Small>
+              </span>
+            </span>
           </Fact>
           <Fact name="Date">{dayName(todayIn(timeZone, new Date(visit.scheduledStart)))}</Fact>
           <Fact name="Planned">

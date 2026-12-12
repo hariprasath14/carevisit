@@ -6,7 +6,6 @@ import {
   type Period,
   type VisitList,
   type VisitSummary,
-  type VisitsBetween,
 } from '@carevisit/shared';
 import type { SignedInUser } from '../auth/users';
 import type { Db } from '../db';
@@ -123,29 +122,4 @@ export async function getBoard(
   const { date, query } = await visitsOn(db, user, now, wantedDate);
   const visits = await db.visit.findMany({ ...query, include: summaryDetails });
   return { date, visits: visits.map((visit) => toBoardVisit(visit, now)) };
-}
-
-/** Every visit between two days, for the office to search. */
-export async function listVisitsBetween(
-  db: Db,
-  user: SignedInUser,
-  period: Period,
-  now = new Date(),
-): Promise<VisitsBetween> {
-  const [visits, caregivers] = await Promise.all([
-    db.visit.findMany({
-      where: {
-        ...visitsFor(user),
-        scheduledStart: await startsBetween(db, period, user.agency.timeZone),
-      },
-      orderBy: [{ scheduledStart: 'asc' }, { id: 'asc' }],
-      include: summaryDetails,
-    }),
-    db.caregiver.findMany({
-      where: { agencyId: user.agencyId },
-      select: { id: true, name: true },
-      orderBy: [{ name: 'asc' }, { id: 'asc' }],
-    }),
-  ]);
-  return { ...period, visits: visits.map((visit) => toBoardVisit(visit, now)), caregivers };
 }

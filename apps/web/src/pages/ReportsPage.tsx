@@ -1,41 +1,57 @@
-import { useSearchParams } from 'react-router';
-import { todayIn } from '@carevisit/shared';
+import { todayIn, type ReportFilter } from '@carevisit/shared';
+import { DaysPicker } from '../components/DaysPicker';
+import { PeopleFilters, usePeople } from '../components/Filters';
+import { HoursReport } from '../components/HoursReport';
+import { OverviewReport } from '../components/OverviewReport';
+import { Page, PageHeader, PageTitle } from '../components/Page';
+import { RecordsReport } from '../components/RecordsReport';
 import { Segments } from '../components/Segments';
-import { Timesheets } from '../components/Timesheets';
-import { VisitRecords } from '../components/VisitRecords';
+import { useAddress } from '../lib/address';
+import { useDays } from '../lib/period';
 import { useNow } from '../lib/use-now';
 
-const reports = { records: 'Visit records', timesheets: 'Timesheets' };
+const reports = { overview: 'Overview', hours: 'Hours', records: 'Visit records' };
+type Report = keyof typeof reports;
 
-/** What the office sends to others: visit records and everybody's hours. */
+/** Looking back: how the days went, everybody's hours, and the visit records. */
 export function ReportsPage({ timeZone }: { timeZone: string }) {
-  const [params, setParams] = useSearchParams();
+  const { params, change } = useAddress();
+  const { clientId, caregiverId } = usePeople();
   const today = todayIn(timeZone, new Date(useNow()));
-  const shown = params.get('report') === 'timesheets' ? 'timesheets' : 'records';
+  const days = useDays(today, today);
+  const wanted = params.get('report');
+  const shown: Report = wanted === 'hours' || wanted === 'records' ? wanted : 'overview';
+  const filter: ReportFilter = {
+    ...days.period,
+    ...(clientId ? { clientId } : {}),
+    ...(caregiverId ? { caregiverId } : {}),
+  };
   return (
-    <>
-      <title>Reports · CareVisit</title>
-      <header className="flex flex-wrap items-center justify-between gap-x-7 gap-y-3.5">
-        <h1 className="text-3xl font-semibold tracking-tight">Reports</h1>
+    <Page title="Reports">
+      <PageHeader>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <PageTitle>Reports</PageTitle>
+          <DaysPicker days={days} today={today} />
+        </div>
         <Segments
           label="Report"
           options={reports}
           value={shown}
           onChange={(next) => {
-            setParams((old) => {
-              old.delete('visit');
-              if (next === 'timesheets') old.set('report', next);
-              else old.delete('report');
-              return old;
-            });
+            change({ report: next === 'overview' ? '' : next }, { isNewStep: true });
           }}
         />
-      </header>
-      {shown === 'records' ? (
-        <VisitRecords today={today} timeZone={timeZone} />
+      </PageHeader>
+      <div className="mt-4">
+        <PeopleFilters />
+      </div>
+      {shown === 'overview' ? (
+        <OverviewReport filter={filter} days={days} today={today} timeZone={timeZone} />
+      ) : shown === 'hours' ? (
+        <HoursReport filter={filter} timeZone={timeZone} />
       ) : (
-        <Timesheets today={today} />
+        <RecordsReport filter={filter} timeZone={timeZone} />
       )}
-    </>
+    </Page>
   );
 }

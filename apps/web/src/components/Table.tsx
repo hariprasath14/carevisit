@@ -3,17 +3,16 @@ import { doorPaletteFor } from '@carevisit/shared';
 import { Avatar } from './Avatar';
 import { Door } from './Door';
 
-/** A plain table with thin lines. It scrolls sideways by itself when the page is narrow. */
-export const Table = ({ children }: { children: ReactNode }) => (
-  <div className="-mx-6 overflow-x-auto px-6 [scrollbar-color:#cfcfd8_transparent] [scrollbar-width:thin] lg:-mx-9 lg:px-9">
-    <table className="w-full border-collapse tabular-nums">{children}</table>
-  </div>
+/** A plain table with thin lines. */
+export const Table = ({ className = '', ...props }: ComponentProps<'table'>) => (
+  <table className={`w-full border-collapse tabular-nums ${className}`} {...props} />
 );
 
+/** A column name. It stays at the top while the rows scroll. */
 export const Head = ({ className = 'text-left', ...props }: ComponentProps<'th'>) => (
   <th
     scope="col"
-    className={`py-2.5 pr-5 text-sm font-medium whitespace-nowrap text-soft last:pr-0 ${className}`}
+    className={`sticky top-0 z-10 bg-white py-2.5 pr-5 text-sm font-medium whitespace-nowrap text-soft shadow-[inset_0_-1px_var(--color-hair)] last:pr-0 ${className}`}
     {...props}
   />
 );
@@ -39,6 +38,15 @@ export const RowButton = ({ className = '', ...props }: ComponentProps<'button'>
   />
 );
 
+/** The client's small door, for a row in a list. */
+export const ClientPicture = ({ id, isOpen = false }: { id: string; isOpen?: boolean }) => (
+  <Door
+    palette={doorPaletteFor(id)}
+    open={isOpen}
+    className="h-[38px] w-[29px] flex-none rounded-[7px]"
+  />
+);
+
 interface ClientNameProps {
   client: { id: string; name: string };
   isOpen?: boolean;
@@ -48,11 +56,7 @@ interface ClientNameProps {
 
 export const ClientName = ({ client, isOpen = false, children }: ClientNameProps) => (
   <RowButton>
-    <Door
-      palette={doorPaletteFor(client.id)}
-      open={isOpen}
-      className="h-[38px] w-[29px] flex-none rounded-[7px]"
-    />
+    <ClientPicture id={client.id} isOpen={isOpen} />
     <span>
       <b className="block font-semibold">{client.name}</b>
       {children ? <span className="block text-sm text-soft">{children}</span> : null}

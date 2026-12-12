@@ -42,6 +42,23 @@ export const dayShort = (date: string): string =>
     new Date(`${date}T00:00:00Z`),
   );
 
+/** A column for one day, such as "Sat 12". */
+export const dayColumn = (date: string): string =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric' })
+    .format(new Date(`${date}T00:00:00Z`))
+    .replace(',', '');
+
+/** A full hour such as "9 am", from 0 to 23. */
+export const clockHour = (hour: number): string =>
+  `${((hour + 11) % 12) + 1} ${hour < 12 ? 'am' : 'pm'}`;
+
+/** "Saturday". */
+export const weekdayName = (date: string): string => dayName(date).split(' ')[0] ?? '';
+
+/** "1 visit", "2 visits". */
+export const countText = (count: number, word: string): string =>
+  `${count} ${word}${count === 1 ? '' : 's'}`;
+
 /** In the order the day's counts are shown. */
 export const statusNames: Record<VisitStatus, string> = {
   done: 'Done',

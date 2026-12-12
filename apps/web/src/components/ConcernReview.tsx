@@ -17,7 +17,7 @@ import { Button } from './Button';
 import { TextArea } from './Field';
 import { EnglishNote, OriginalNote } from './NoteSection';
 import { QuickAnswers } from './QuickAnswers';
-import { FullVisitButton, ReviewFact, ReviewSection } from './ReviewParts';
+import { FullVisitButton, ReviewCaregiver, ReviewFact, ReviewSection } from './ReviewParts';
 
 interface ConcernReviewProps {
   visit: VisitDetail;
@@ -34,13 +34,11 @@ export function ConcernReview({ visit, note, timeZone, now, onSeen }: ConcernRev
       <h2 className="mb-3 text-[22px] font-semibold tracking-tight">
         {concernsText(note.concerns.map(({ summary }) => summary))}
       </h2>
-      <EnglishNote note={note} className="mb-[18px] text-[19px]" />
-      <dl>
+      <EnglishNote note={note} className="text-[19px]" />
+      <ReviewCaregiver caregiver={visit.caregiver} />
+      <dl className="mt-[18px]">
         <ReviewFact name="Client">{visit.client.name}</ReviewFact>
-        <ReviewFact name="Noted by">
-          {note.confirmedBy}, {whenSaved(timeZone, note.confirmedAt, now)}
-        </ReviewFact>
-        <ReviewFact name="Phone">{visit.caregiver.phone}</ReviewFact>
+        <ReviewFact name="Saved">{whenSaved(timeZone, note.confirmedAt, now)}</ReviewFact>
         {saidFacts(note).map(({ name, value }) => (
           <ReviewFact key={name} name={name}>
             {value}

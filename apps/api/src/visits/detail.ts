@@ -33,7 +33,7 @@ export const visitDetails = {
 type DetailRow = Prisma.VisitGetPayload<{ include: typeof visitDetails }>;
 
 /** What the office may know about a note. Nothing of a draft leaves this function. */
-function toOfficeNote(note: DetailRow['notes'][number] | undefined): OfficeNote | null {
+export function toOfficeNote(note: DetailRow['notes'][number] | undefined): OfficeNote | null {
   if (!note) return null;
   const { confirmedAt, confirmedBy, englishNote, transcript } = note;
   if (!confirmedAt || !confirmedBy || englishNote === null || transcript === null) {

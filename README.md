@@ -75,14 +75,15 @@ The dashboard's **Today** page shows every caregiver's day as a timeline or on a
 
 ### Finding visits and making reports
 
-**Visits** finds any visit by client, caregiver, street, dates or status.
+**Visits** shows a week as a grid, with a row for each client or caregiver, or one day as a list. Filter by client, caregiver or status. Click a name to see that person's week, last four weeks and, for a client, the latest notes.
 
-**Reports** has two parts:
+**Reports** covers a day or a week, for everybody or for one client or caregiver. It has three parts:
 
+- **Overview:** how many visits happened, what went wrong, which clients got less care than planned and who starts late.
+- **Hours:** planned and worked hours of each caregiver with the visits behind them, and a CSV for payroll.
 - **Visit records:** finished visits with the six facts each record needs (service, client, caregiver, date, place, start and end time). Download them as CSV or JSON. The files also hold the planned times, the GPS readings and any correction by the office with its reason. Care notes are left out.
-- **Timesheets:** the hours each caregiver worked in a week, with a CSV for payroll.
 
-A visit with an open problem is held back from both until the office has reviewed it. Real agencies send these records to a state system. This project stops at the file.
+A visit with an open problem is held back from the records and the hours until the office has reviewed it. Real agencies send these records to a state system. This project stops at the file.
 
 ### Photos
 

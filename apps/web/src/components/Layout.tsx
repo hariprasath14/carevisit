@@ -1,11 +1,13 @@
 import type { CurrentUser } from '@carevisit/shared';
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useLocation } from 'react-router';
+import { keepChoices } from '../lib/address';
 import { toReviewCount } from '../lib/review';
 import { useReviewQueue } from '../lib/review-queue';
 import { signOut } from '../lib/session';
 import { Icon, type IconName } from './Icon';
 import { Logo } from './Logo';
 import { Message } from './Message';
+import { PersonPanel } from './PersonPanel';
 import { VisitPanel } from './VisitPanel';
 
 const links: { to: string; label: string; icon: IconName }[] = [
@@ -17,6 +19,11 @@ const links: { to: string; label: string; icon: IconName }[] = [
 
 export function Layout({ user }: { user: CurrentUser }) {
   const queue = useReviewQueue().data;
+  const { pathname, search } = useLocation();
+  const addressOf = (to: string) =>
+    (to === '/visits' || to === '/reports') && (pathname === '/visits' || pathname === '/reports')
+      ? keepChoices(to, new URLSearchParams(search))
+      : to;
   const toReview = queue ? toReviewCount(queue) : 0;
   return (
     <div className="grid h-dvh grid-cols-[76px_minmax(0,1fr)] lg:grid-cols-[216px_minmax(0,1fr)]">
@@ -30,7 +37,7 @@ export function Layout({ user }: { user: CurrentUser }) {
         {links.map(({ to, label, icon }) => (
           <NavLink
             key={to}
-            to={to}
+            to={addressOf(to)}
             end={to === '/'}
             title={label}
             className={({ isActive }) =>
@@ -62,10 +69,11 @@ export function Layout({ user }: { user: CurrentUser }) {
           </button>
         </div>
       </nav>
-      <main className="overflow-auto [scrollbar-gutter:stable] px-6 py-7 lg:px-9">
+      <main className="overflow-auto px-6 py-7 lg:px-9">
         <Outlet />
       </main>
       <VisitPanel timeZone={user.agency.timeZone} />
+      <PersonPanel timeZone={user.agency.timeZone} />
       <Message />
     </div>
   );

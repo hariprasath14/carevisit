@@ -82,7 +82,7 @@ Step numbers refer to the [development plan](#4-development-plan).
 | Concerns from notes | Pain, falls, confusion or eating less, with "Mark as seen" and a next step | 11 |
 | Visit detail | Six EVV data points, tasks, note, audio and edit history | 12 |
 | EVV export | Visit records as CSV or JSON | 12 |
-| Weekly timesheets | Hours worked per caregiver | 12 |
+| Hours for payroll | Planned and worked hours per caregiver, for a day or a week | 12 |
 
 ### Automatic
 
@@ -172,7 +172,7 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | 9. Voice note (built 12 December 2026) | Record, upload, queue, transcribe, English note | A recording becomes a draft note |
 | 10. Review and confirm (built 12 December 2026) | Note in the caregiver's language, English version, original transcript, editing | Nothing is final until the caregiver confirms |
 | 11. Concerns from notes (built 13 December 2026) | Flagged changes on Needs review, "Mark as seen" with a next step | "Pain in the leg" appears for the office |
-| 12. Visits and reports (built 13 December 2026) | Find any visit, visit records as CSV/JSON, weekly timesheets | The export matches the visit |
+| 12. Visits and reports (built 13 December 2026) | Any day or week of visits, a useful overview, hours for payroll, visit records as CSV/JSON | The export matches the visit |
 | 13. Dev deployment | Lightsail, Supabase, S3, Netlify, domain | The full flow works online |
 | 14. Portfolio finish | APK link, README, architecture diagram, demo video | Anyone can open and try it |
 
@@ -214,10 +214,13 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | Review screen | Shows the note in the caregiver's language first, with the English version below; needs one more AI output per note |
 | Design style (approved) | White background; each client is drawn as a front door with its own colours, and the door opens at check-in; `#5B5BFF` only for main buttons, selected items, the recorder and the location dot |
 | Phone app structure (approved) | Three tabs (Today, Schedule, You); one screen per visit; location, reason, recorder and note review slide up from the bottom |
-| Dashboard structure (approved) | Four pages: Today (timeline or map), Needs review (check-in problems and concerns), Visits, Reports (visit records and timesheets); one visit panel opens from Today, Needs review, Visits and the visit records report |
-| Visits page | Shows any dates, up to 31 days, instead of one day like the Today page. Today comes first, then earlier days, then days to come |
+| Dashboard structure (approved) | Four pages: Today (timeline or map), Needs review (check-in problems and concerns), Visits, Reports (overview, hours and visit records); one visit panel opens from Today, Needs review, Visits and the visit records report |
+| Visits page (approved) | A week as a grid of clients or caregivers, or one day as a list. Arrows move by a day or a week. Filters for client, caregiver and status replace the search box |
+| Reports (approved) | A day or a week, for everybody or one client or caregiver. The days and people stay the same between Visits and Reports, and the downloads follow them. The title, days and filters stay in view; only the content scrolls |
+| Reports overview | Compares with the same weekdays one week earlier. "Less care than planned" counts missed visits and visits at least 15 minutes short, and leaves out visits waiting for review |
+| Client and caregiver panel | Opens from a name: the week, the last four weeks, who visits most, and a client's latest saved notes. The office never sees a draft |
 | Visit records | Only finished visits without an open problem. The files add planned times, GPS position and distance, and whether the office corrected a time and why. Care notes are left out because they are private. CSV has clock times where the agency is; JSON has exact UTC times |
-| Timesheets | Hours shown as "5h 30m", and as a decimal in the file for payroll programs. Visits waiting for review are not counted and are marked |
+| Hours | Shown as "5h 30m", and as a decimal in the file for payroll programs. Visits waiting for review are not counted and are marked |
 | Door pictures | Drawn in code. House number comes from the address; colours and plant are picked from the client ID. No skin, hair or clothes data is collected |
 | Fonts | Instrument Sans (English), Anek Tamil and Anek Devanagari (Hindi) |
 | Sign-in | One token for both apps, for 12 hours, or 30 days with "Keep me signed in" on the dashboard; a demo button opens the made-up agency without a password; "Forgot password?" says to ask the agency, so no emails are sent; the server reads the role and agency on every request; 10 wrong passwords per email means a 15-minute wait |

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
+import type { VisitDetail } from '@carevisit/shared';
 import { useOpenVisit } from '../lib/open-visit';
+import { Avatar } from './Avatar';
 
 /** The right side of the review page, where one problem or concern is shown. */
 export const ReviewSection = ({ name, children }: { name: string; children: ReactNode }) => (
@@ -9,6 +11,17 @@ export const ReviewSection = ({ name, children }: { name: string; children: Reac
   >
     <div className="max-w-[680px]">{children}</div>
   </section>
+);
+
+/** Who was at the visit, and how to reach them. */
+export const ReviewCaregiver = ({ caregiver }: Pick<VisitDetail, 'caregiver'>) => (
+  <div className="mt-4 flex items-center gap-3">
+    <Avatar person={caregiver} className="size-11" />
+    <p className="leading-snug">
+      <b className="block font-semibold">{caregiver.name}</b>
+      <span className="text-soft">Caregiver, {caregiver.phone}</span>
+    </p>
+  </div>
 );
 
 /** One line of facts. Goes inside a `dl`. */

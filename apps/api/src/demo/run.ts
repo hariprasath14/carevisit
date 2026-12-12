@@ -3,8 +3,8 @@ import { createDb } from '../db';
 import { loadEnv } from '../env';
 import { seedDemo } from './seed';
 
-/** Enough for a full week before this one. */
-const PAST_DAYS = 13;
+/** With today, four weeks. */
+const PAST_DAYS = 27;
 
 const demoEnvSchema = z.object({
   DEMO_HOME_LAT: z.string().min(1).pipe(z.coerce.number<string>().min(-80).max(80)),

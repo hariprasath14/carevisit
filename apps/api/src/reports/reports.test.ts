@@ -3,15 +3,18 @@ import {
   addDays,
   ApiError,
   minutesWorked,
+  sumHours,
   todayIn,
   weekOf,
   type ApiClient,
+  type VisitRecord,
   type VisitRecords,
 } from '@carevisit/shared';
 import { startTestApi, testPassword, type TestApi } from '../../test/test-app';
 import { testDatabaseUrl } from '../../test/test-db';
 import { createDb } from '../db';
 import { seedDemo } from '../demo/seed';
+import { startsBetween } from '../visits/list';
 import { toCsv } from './csv';
 import { recordsCsv } from './records';
 
@@ -29,7 +32,7 @@ const period = { from: addDays(today, -14), to: addDays(today, 2) };
 
 beforeAll(async () => {
   api = await startTestApi(db);
-  const options = { now: new Date(), home, timeZone, password: testPassword, pastDays: 13 };
+  const options = { now: new Date(), home, timeZone, password: testPassword, pastDays: 27 };
   await seedDemo(db, options, true);
   nina = (await api.signIn('nina.brooks@example.com')).client;
   priya = (await api.signIn('priya.raman@example.com')).client;
@@ -38,6 +41,9 @@ afterAll(async () => {
   api.close();
   await db.$disconnect();
 });
+
+/** When the visits of `period` start. */
+const days = () => startsBetween(db, period, timeZone);
 
 const statusOf = (request: Promise<unknown>) =>
   request.then(
@@ -78,12 +84,39 @@ async function otherAgencyVisit() {
 }
 
 describe('visits between two days', () => {
-  it('has every visit of those days, and everybody to choose from', async () => {
-    const { visits, caregivers } = await nina.visitsBetween(period);
-    expect(visits).toHaveLength(await db.visit.count());
-    expect(caregivers).toHaveLength(8);
+  it('has every visit of those days, the same as the board', async () => {
+    const { visits } = await nina.visitsBetween(period);
+    expect(visits).toHaveLength(await db.visit.count({ where: { scheduledStart: await days() } }));
     const day = await nina.visitsBetween({ from: today, to: today });
-    expect(day.visits).toEqual((await nina.board({ date: today })).visits);
+    const board = await nina.board({ date: today });
+    expect(day.visits).toMatchObject(board.visits);
+    expect(day.visits).toHaveLength(board.visits.length);
+  });
+
+  it('says what went wrong, also when it is settled', async () => {
+    const { visits } = await nina.visitsBetween(period);
+    for (const visit of visits) {
+      const late = visit.checkedInAt
+        ? (Date.parse(visit.checkedInAt) - Date.parse(visit.scheduledStart)) / MINUTE
+        : 0;
+      expect(visit.issues.includes('late_check_in')).toBe(late > 10);
+      expect(visit.issues.includes('missed')).toBe(visit.status === 'missed');
+      expect(visit.issues).toEqual(expect.arrayContaining(visit.problems));
+      expect(visit.checkIn === null).toBe(visit.checkedInAt === null);
+      expect(visit.issues.includes('outside_fence')).toBe(visit.awayM !== null);
+    }
+    const settled = visits.filter(({ status, issues }) => status === 'done' && issues.length > 0);
+    expect(settled.length).toBeGreaterThan(5);
+    // The office filled in these times. Other approvals changed no time.
+    const corrected = visits.filter(({ isCorrected }) => isCorrected);
+    expect(corrected.length).toBeGreaterThan(0);
+    for (const { issues } of corrected) expect(issues).toEqual(['missing_check_out']);
+  });
+
+  it('come with everybody to choose from', async () => {
+    const { clients, caregivers } = await nina.people();
+    expect(clients).toHaveLength(20);
+    expect(caregivers).toHaveLength(8);
   });
 
   it('refuses days in the wrong order, and more than a month', async () => {
@@ -100,7 +133,11 @@ describe('visit records', () => {
   it('match the saved visits, with all six facts', async () => {
     const { records } = await nina.records(period);
     const done = await db.visit.findMany({
-      where: { checkedOutAt: { not: null }, exceptions: { none: { status: 'open' } } },
+      where: {
+        scheduledStart: await days(),
+        checkedOutAt: { not: null },
+        exceptions: { none: { status: 'open' } },
+      },
       include: { client: true, caregiver: true, events: true },
     });
     expect(records).toHaveLength(done.length);
@@ -128,14 +165,18 @@ describe('visit records', () => {
     });
     const has = ({ records }: VisitRecords) => records.some(({ visitId }) => visitId === clara.id);
     const before = await nina.records(period);
-    expect(before.heldBack).toBe(3);
+    expect(before.held).toHaveLength(3);
     expect(has(before)).toBe(false);
+    expect(before.held.find(({ visitId }) => visitId === clara.id)).toMatchObject({
+      end: null,
+      problems: ['missing_check_out'],
+    });
 
     const checkedOutAt = clara.scheduledEnd.toISOString();
     const reason = 'Client told us, "she left on time"';
     await nina.approveVisit(clara.id, { reason, problems: ['missing_check_out'], checkedOutAt });
     const after = await nina.records(period);
-    expect(after.heldBack).toBe(2);
+    expect(after.held).toHaveLength(2);
     expect(after.records.find(({ visitId }) => visitId === clara.id)).toMatchObject({
       end: checkedOutAt,
       checkOut: null,
@@ -207,76 +248,217 @@ describe('visit records', () => {
   });
 });
 
-describe('timesheets', () => {
-  it('add up to the visit records, day by day', async () => {
-    for (const week of [today, addDays(today, -7)]) {
-      const { days, caregivers } = await nina.timesheets(week);
-      expect(days).toEqual(weekOf(week));
-      expect(caregivers).toHaveLength(8);
-      const { records } = await nina.records({ from: days[0] ?? '', to: days[6] ?? '' });
-      for (const { caregiver, days: worked } of caregivers) {
-        for (const [i, { minutes }] of worked.entries()) {
-          const own = records.filter(
-            (record) => record.caregiver.id === caregiver.id && record.date === days[i],
-          );
-          const sum = own.reduce(
-            (total, { start, end }) => total + minutesWorked(new Date(start), new Date(end)),
-            0,
-          );
-          expect(minutes).toBe(sum);
-        }
-      }
+describe('filters', () => {
+  it('narrow every report and file to one client or one caregiver', async () => {
+    const all = await nina.records(period);
+    const [first] = all.records;
+    if (!first) throw new Error('There are no records');
+    for (const [filter, isOwn] of [
+      [{ clientId: first.client.id }, (one: VisitRecord) => one.client.id === first.client.id],
+      [
+        { caregiverId: first.caregiver.id },
+        (one: VisitRecord) => one.caregiver.id === first.caregiver.id,
+      ],
+    ] as const) {
+      const own = all.records.filter(isOwn);
+      expect(own.length).toBeLessThan(all.records.length);
+      expect((await nina.records({ ...period, ...filter })).records).toEqual(own);
+      const file: unknown = JSON.parse(
+        await (await nina.recordsFile({ ...period, ...filter }, 'json')).text(),
+      );
+      expect(file).toMatchObject({ records: own.map(({ visitId }) => ({ visitId })) });
+      const hours = await nina.hours({ ...period, ...filter });
+      const worked = hours.caregivers.flatMap(({ visits }) => visits);
+      expect(worked.filter(({ minutes, start }) => minutes !== null && start)).toHaveLength(
+        own.length,
+      );
+    }
+  });
+});
+
+describe('hours', () => {
+  it('add up to the visit records', async () => {
+    const { records, held } = await nina.records(period);
+    const { caregivers } = await nina.hours(period);
+    for (const { caregiver, visits } of caregivers) {
+      const own = records.filter((record) => record.caregiver.id === caregiver.id);
+      const { worked, toReview } = sumHours(visits);
+      expect(worked).toBe(
+        own.reduce((sum, { start, end }) => sum + minutesWorked(new Date(start), new Date(end)), 0),
+      );
+      const waiting = held.filter((record) => record.caregiver.id === caregiver.id);
+      expect(toReview).toBe(waiting.length);
     }
   });
 
-  it('do not count a visit that waits for review, but say so', async () => {
+  it('count a missed visit as planned, but not worked', async () => {
     const visit = await db.visit.findFirstOrThrow({
-      where: { exceptions: { some: { type: 'late_check_in', status: 'open' } } },
+      where: { checkedInAt: null, scheduledEnd: { lt: new Date() } },
     });
     const day = todayIn(timeZone, visit.scheduledStart);
-    const { days, caregivers } = await nina.timesheets(day);
-    const own = caregivers.find(({ caregiver }) => caregiver.id === visit.caregiverId);
-    expect(own?.days[days.indexOf(day)]).toMatchObject({ toReview: 1 });
+    const { caregivers } = await nina.hours({ from: day, to: day });
+    const found = caregivers
+      .flatMap(({ visits }) => visits)
+      .find((one) => one.visitId === visit.id);
+    expect(found).toMatchObject({ date: day, start: null, minutes: 0 });
+    expect(found?.plannedMinutes).toBeGreaterThan(0);
   });
 
   it('download as CSV with the hours as a decimal', async () => {
-    const week = addDays(today, -7);
-    const { days, caregivers } = await nina.timesheets(week);
-    const file = await (await nina.timesheetsFile(week)).text();
+    const week = { from: addDays(today, -7), to: addDays(today, -1) };
+    const { caregivers } = await nina.hours(week);
+    const file = await (await nina.hoursFile(week)).text();
     const rows = file
       .trim()
       .split('\r\n')
       .slice(1)
       .map((line) => line.split(','));
-    const minutes = caregivers.flatMap((one) => one.days.map((day) => day.minutes));
-    expect(rows).toHaveLength(minutes.filter((count) => count > 0).length);
-    for (const [, , date, , count, hours] of rows) {
-      expect(days).toContain(date);
-      expect(Number(hours)).toBeCloseTo(Number(count) / 60, 1);
+    for (const { caregiver, visits } of caregivers) {
+      const own = rows.filter(([id]) => id === caregiver.id);
+      expect(own).toHaveLength(new Set(visits.map(({ date }) => date)).size);
+      expect(own.reduce((sum, row) => sum + Number(row[5]), 0)).toBe(sumHours(visits).worked);
     }
+    for (const [, , , , , minutes, hours] of rows) {
+      expect(Number(hours)).toBeCloseTo(Number(minutes) / 60, 1);
+    }
+  });
+});
+
+describe('the overview', () => {
+  const week = { from: addDays(today, -6), to: today };
+
+  it('agrees with the visits behind it', async () => {
+    const [overview, { visits }] = await Promise.all([
+      nina.overview(week),
+      nina.visitsBetween(week),
+    ]);
+    const started = visits.filter(({ status }) => status !== 'scheduled' && status !== 'late');
+    const missed = visits.filter(({ status }) => status === 'missed').length;
+    expect(overview.totals).toEqual({
+      planned: started.length,
+      happened: started.length - missed,
+      toReview: visits.filter(({ problems }) => problems.length > 0).length,
+    });
+    expect(overview.bars.map(({ date }) => date)).toEqual(
+      Array.from({ length: 7 }, (_, i) => addDays(week.from, i)),
+    );
+    const sum = overview.bars.reduce((total, bar) => total + bar.onTime + bar.late + bar.missed, 0);
+    expect(sum).toBe(started.length);
+    for (const { type, count, toReview } of overview.issues) {
+      expect(count).toBe(visits.filter(({ issues }) => issues.includes(type)).length);
+      expect(toReview).toBe(
+        visits.filter(({ problems }) => problems.some((problem) => problem === type)).length,
+      );
+    }
+  });
+
+  it('compares with the same weekdays before', async () => {
+    const { before } = await nina.overview(week);
+    const earlier = await nina.overview({ from: addDays(today, -13), to: addDays(today, -7) });
+    expect(before).toEqual({
+      planned: earlier.totals.planned,
+      happened: earlier.totals.happened,
+    });
+    const day = await nina.overview({ from: today, to: today });
+    const dayBefore = await nina.overview({ from: addDays(today, -7), to: addDays(today, -7) });
+    expect(day.before.planned).toBe(dayBefore.totals.planned);
+  });
+
+  it('shows one day hour by hour', async () => {
+    const day = addDays(today, -1);
+    const { bars, totals } = await nina.overview({ from: day, to: day });
+    expect(bars.every(({ hour }) => hour !== null)).toBe(true);
+    const sum = bars.reduce((total, bar) => total + bar.onTime + bar.late + bar.missed, 0);
+    expect(sum).toBe(totals.planned);
+  });
+
+  it('names who got less care and who started late', async () => {
+    const { shortOfCare, lateCaregivers, lateStarts } = await nina.overview(period);
+    expect(shortOfCare.length).toBeGreaterThan(0);
+    for (const { missed, shortOn, minutes, plannedMinutes } of shortOfCare) {
+      expect(missed > 0 || shortOn !== null).toBe(true);
+      expect(minutes).toBeLessThan(plannedMinutes);
+    }
+    expect(lateCaregivers.length).toBeGreaterThan(1);
+    for (const { onTime, visits } of lateCaregivers) expect(onTime).toBeLessThan(visits);
+    for (const { minutesLate } of lateStarts) expect(minutesLate).toBeGreaterThanOrEqual(10);
+  });
+
+  it('is empty for days without visits', async () => {
+    const day = addDays(today, 20);
+    const overview = await nina.overview({ from: day, to: day });
+    expect(overview).toMatchObject({ totals: { planned: 0 }, bars: [], shortOfCare: [] });
+  });
+});
+
+describe('one client or caregiver', () => {
+  it('has the week, the last four weeks and who comes', async () => {
+    const { clients, caregivers } = await nina.people();
+    const clara = clients.find(({ name }) => name === 'Clara Boyd');
+    if (!clara) throw new Error('Clara is missing');
+    const story = await nina.client(clara.id, today);
+    expect(story.days.map(({ date }) => date)).toEqual(weekOf(today));
+    expect(story.last4Weeks.planned).toBeGreaterThan(5);
+    const count = story.caregivers.reduce((sum, { visits }) => sum + visits, 0);
+    expect(count).toBe(story.last4Weeks.happened);
+    expect(Date.parse(story.next?.scheduledStart ?? '')).toBeGreaterThan(Date.now());
+
+    const person = story.caregivers[0]?.caregiver;
+    expect(caregivers).toContainEqual(person);
+    const own = await nina.caregiver(person?.id ?? '', today);
+    expect(own.caregiver).toMatchObject({ name: person?.name });
+    expect(own.clients.some(({ client }) => client.id === clara.id)).toBe(true);
+    expect(own.last4Weeks.onTime).toBeLessThanOrEqual(own.last4Weeks.happened);
+  });
+
+  it('shows saved notes only, never a draft', async () => {
+    const { clients } = await nina.people();
+    const drafts = await db.careNote.findMany({ where: { status: 'draft' } });
+    let saved = 0;
+    for (const { id } of clients) {
+      const { notes } = await nina.client(id, today);
+      saved += notes.length;
+      const shown = notes.map(({ note }) => note.id);
+      expect(drafts.some((draft) => shown.includes(draft.id))).toBe(false);
+    }
+    expect(saved).toBeGreaterThan(0);
   });
 });
 
 describe('who may see reports', () => {
   it('is only the office', async () => {
-    expect(await statusOf(priya.visitsBetween(period))).toBe(403);
-    expect(await statusOf(priya.records(period))).toBe(403);
-    expect(await statusOf(priya.recordsFile(period, 'csv'))).toBe(403);
-    expect(await statusOf(priya.timesheets(today))).toBe(403);
-    expect(await statusOf(priya.timesheetsFile(today))).toBe(403);
+    const { clients, caregivers } = await nina.people();
+    const [client, caregiver] = [clients[0]?.id ?? '', caregivers[0]?.id ?? ''];
+    for (const request of [
+      () => priya.people(),
+      () => priya.visitsBetween(period),
+      () => priya.overview(period),
+      () => priya.hours(period),
+      () => priya.hoursFile(period),
+      () => priya.records(period),
+      () => priya.recordsFile(period, 'csv'),
+      () => priya.client(client, today),
+      () => priya.caregiver(caregiver, today),
+    ]) {
+      expect(await statusOf(request())).toBe(403);
+    }
   });
 
   it('is only their own agency', async () => {
     const other = await otherAgencyVisit();
-    const { visits, caregivers } = await nina.visitsBetween(period);
-    const { records } = await nina.records(period);
+    const { clientId, caregiverId } = other;
+    const { visits } = await nina.visitsBetween(period);
     expect(visits.some(({ id }) => id === other.id)).toBe(false);
-    expect(records.some(({ visitId }) => visitId === other.id)).toBe(false);
-    expect(caregivers.some(({ id }) => id === other.caregiverId)).toBe(false);
-    const sheets = await nina.timesheets(today);
-    expect(sheets.caregivers.some(({ caregiver }) => caregiver.id === other.caregiverId)).toBe(
-      false,
-    );
+    const people = await nina.people();
+    expect(people.clients.some(({ id }) => id === clientId)).toBe(false);
+    expect(people.caregivers.some(({ id }) => id === caregiverId)).toBe(false);
+    for (const filter of [{ clientId }, { caregiverId }]) {
+      expect((await nina.records({ ...period, ...filter })).records).toEqual([]);
+      expect((await nina.hours({ ...period, ...filter })).caregivers).toEqual([]);
+      expect((await nina.overview({ ...period, ...filter })).totals.planned).toBe(0);
+    }
+    expect(await statusOf(nina.client(clientId, today))).toBe(404);
+    expect(await statusOf(nina.caregiver(caregiverId, today))).toBe(404);
   });
 });
 

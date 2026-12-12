@@ -1,20 +1,6 @@
-import type { ComponentProps } from 'react';
-
-const box =
-  'min-h-11 rounded-[13px] border-[1.5px] border-line bg-white px-[13px] hover:border-[#a9a9b6] focus:border-ink focus:ring-4 focus:ring-ink/6 focus:outline-none';
-
-/** A field above a table. It is small, so its label is only for screen readers. */
-export const FilterField = ({
-  label,
-  className = '',
-  ...props
-}: ComponentProps<'input'> & { label: string }) => (
-  <input
-    aria-label={label}
-    className={`${box} placeholder:text-[#74747f] ${className}`}
-    {...props}
-  />
-);
+import { useQuery } from '@tanstack/react-query';
+import { useAddress } from '../lib/address';
+import { api } from '../lib/api';
 
 interface FilterSelectProps {
   label: string;
@@ -23,7 +9,7 @@ interface FilterSelectProps {
   onChange: (value: string) => void;
 }
 
-export const FilterSelect = ({ label, options, value, onChange }: FilterSelectProps) => (
+const FilterSelect = ({ label, options, value, onChange }: FilterSelectProps) => (
   <span className="relative inline-block">
     <select
       aria-label={label}
@@ -31,7 +17,7 @@ export const FilterSelect = ({ label, options, value, onChange }: FilterSelectPr
       onChange={(event) => {
         onChange(event.target.value);
       }}
-      className={`${box} cursor-pointer appearance-none pr-[38px]`}
+      className="min-h-11 max-w-[210px] cursor-pointer appearance-none truncate rounded-[13px] border-[1.5px] border-line bg-white pr-[38px] pl-[13px] hover:border-[#a9a9b6] focus:border-ink focus:ring-4 focus:ring-ink/6 focus:outline-none"
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>
@@ -50,3 +36,56 @@ export const FilterSelect = ({ label, options, value, onChange }: FilterSelectPr
     </svg>
   </span>
 );
+
+/** The client and caregiver in the page address. Visits and Reports share this choice. */
+export function usePeople() {
+  const { params } = useAddress();
+  return { clientId: params.get('client'), caregiverId: params.get('caregiver') };
+}
+
+const toOptions = (all: string, people: { id: string; name: string }[] = []) => [
+  { value: '', label: all },
+  ...people.map(({ id, name }) => ({ value: id, label: name })),
+];
+
+/** Narrows a page to one client, one caregiver or both. */
+export function PeopleFilters() {
+  const { change } = useAddress();
+  const { clientId, caregiverId } = usePeople();
+  const people = useQuery({
+    queryKey: ['people'],
+    queryFn: ({ signal }) => api.people(signal),
+    staleTime: 5 * 60_000,
+  }).data;
+  return (
+    <div className="flex flex-wrap items-center gap-2.5">
+      <FilterSelect
+        label="Client"
+        options={toOptions('Every client', people?.clients)}
+        value={clientId ?? ''}
+        onChange={(client) => {
+          change({ client });
+        }}
+      />
+      <FilterSelect
+        label="Caregiver"
+        options={toOptions('Every caregiver', people?.caregivers)}
+        value={caregiverId ?? ''}
+        onChange={(caregiver) => {
+          change({ caregiver });
+        }}
+      />
+      {clientId || caregiverId ? (
+        <button
+          type="button"
+          onClick={() => {
+            change({ client: '', caregiver: '' });
+          }}
+          className="min-h-11 cursor-pointer px-1 font-semibold underline underline-offset-4"
+        >
+          Clear
+        </button>
+      ) : null}
+    </div>
+  );
+}

@@ -3,7 +3,6 @@ import { z } from 'zod';
 import {
   approveVisitSchema,
   checkSchema,
-  periodSchema,
   updateTaskSchema,
   visitDaySchema,
 } from '@carevisit/shared';
@@ -13,7 +12,7 @@ import type { Db } from '../db';
 import { parseInput } from '../http-error';
 import { checkVisit } from './check';
 import { getVisit, setTask } from './detail';
-import { getBoard, listVisits, listVisitsBetween } from './list';
+import { getBoard, listVisits } from './list';
 import { approveVisit, getHistory, listToReview } from './review';
 
 const visitParams = z.object({ id: z.uuid() });
@@ -31,11 +30,6 @@ export function visitRoutes(db: Db, tokens: Tokens): Router {
   router.get('/board', signedIn, requireRole('coordinator'), async (req, res) => {
     const { date } = parseInput(visitDaySchema, req.query);
     res.json(await getBoard(db, signedInUser(res), date));
-  });
-
-  router.get('/visits', signedIn, requireRole('coordinator'), async (req, res) => {
-    const period = parseInput(periodSchema, req.query);
-    res.json(await listVisitsBetween(db, signedInUser(res), period));
   });
 
   router.get('/review', signedIn, requireRole('coordinator'), async (_req, res) => {

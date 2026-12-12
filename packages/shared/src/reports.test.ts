@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { hoursText, minutesWorked, periodSchema, timesheetsFileName } from './reports';
+import {
+  hoursText,
+  minutesWorked,
+  periodSchema,
+  recordsFileName,
+  sumHours,
+  type WorkedVisit,
+} from './reports';
 
 describe('hours', () => {
   it('reads well under and over an hour', () => {
@@ -23,6 +30,17 @@ describe('a period', () => {
   });
 });
 
-it('names the timesheets after the whole week', () => {
-  expect(timesheetsFileName('2026-12-09')).toBe('timesheets-2026-12-07-to-2026-12-13.csv');
+it('adds up hours without the visits that wait for a review', () => {
+  const visit = (plannedMinutes: number, minutes: number | null) =>
+    ({ plannedMinutes, minutes }) as WorkedVisit;
+  expect(sumHours([visit(60, 55), visit(60, 0), visit(90, null)])).toEqual({
+    planned: 120,
+    worked: 55,
+    toReview: 1,
+  });
+});
+
+it('names a file after its days', () => {
+  const period = { from: '2026-12-07', to: '2026-12-13' };
+  expect(recordsFileName(period, 'csv')).toBe('visit-records-2026-12-07-to-2026-12-13.csv');
 });

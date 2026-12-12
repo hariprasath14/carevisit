@@ -13,7 +13,12 @@ import { ClientDoor } from '../components/ClientDoor';
 import { ConcernReview } from '../components/ConcernReview';
 import { FrontDoor } from '../components/FrontDoor';
 import { LoadProblem } from '../components/LoadProblem';
-import { FullVisitButton, ReviewFact, ReviewSection } from '../components/ReviewParts';
+import {
+  FullVisitButton,
+  ReviewCaregiver,
+  ReviewFact,
+  ReviewSection,
+} from '../components/ReviewParts';
 import { TimesPicture } from '../components/TimesPicture';
 import { dayName, distanceText, firstName, reasonNames, serviceNames, timeIn } from '../lib/board';
 import { say } from '../lib/message';
@@ -181,7 +186,7 @@ const Row = ({ item: { key, visit }, line, isShown, onSelect }: RowProps) => (
     onClick={() => {
       onSelect(key);
     }}
-    className="flex w-full cursor-pointer items-center gap-3.5 rounded-2xl px-3 py-[11px] text-left hover:bg-[#fafafb] aria-pressed:bg-fill"
+    className="flex w-full cursor-pointer items-center gap-3.5 rounded-2xl px-3 py-[11px] text-left hover:bg-[#fafafb] focus-visible:-outline-offset-3 aria-pressed:bg-fill"
   >
     <ClientDoor visit={visit} className="h-12 w-9 rounded-[9px]" />
     <span className="min-w-0">
@@ -251,6 +256,7 @@ function Problem({ visit, timeZone, now, onApproved }: ProblemProps) {
           {problemTitle(type, visit)}
         </p>
       ))}
+      <ReviewCaregiver caregiver={caregiver} />
       <dl className="mt-[18px]">
         {said.size > 0 ? (
           <ReviewFact name={`${firstName(caregiver.name)} said`}>
@@ -276,9 +282,6 @@ function Problem({ visit, timeZone, now, onApproved }: ProblemProps) {
             : visit.problems.includes('missing_check_out')
               ? 'Not recorded'
               : 'Still there'}
-        </ReviewFact>
-        <ReviewFact name="Caregiver">
-          {caregiver.name}, {caregiver.phone}
         </ReviewFact>
       </dl>
       <FullVisitButton visitId={visit.id} />

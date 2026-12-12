@@ -118,26 +118,29 @@ export const seeConcernsSchema = z.object({
 });
 export type SeeConcerns = z.infer<typeof seeConcernsSchema>;
 
+/** A note the caregiver has saved. */
+export const confirmedNoteSchema = z.object({
+  status: z.literal('confirmed'),
+  id: z.uuid(),
+  language: spokenLanguageSchema,
+  englishNote: z.string(),
+  fields: noteFieldsSchema,
+  concerns: suggestedConcernSchema.pick({ type: true, summary: true, englishText: true }).array(),
+  /** True until somebody in the office marks the concerns as seen. */
+  hasNewConcerns: z.boolean(),
+  /** What was heard in the recording. */
+  transcript: z.string(),
+  /** The caregiver's own words, if they changed them afterwards. */
+  changedNote: z.string().nullable(),
+  hasRecording: z.boolean(),
+  confirmedBy: z.string(),
+  confirmedAt: z.iso.datetime(),
+});
+
 /** A visit's note as the office sees it. A draft shows only that there is one. */
 export const officeNoteSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('draft') }),
-  z.object({
-    status: z.literal('confirmed'),
-    id: z.uuid(),
-    language: spokenLanguageSchema,
-    englishNote: z.string(),
-    fields: noteFieldsSchema,
-    concerns: suggestedConcernSchema.pick({ type: true, summary: true, englishText: true }).array(),
-    /** True until somebody in the office marks the concerns as seen. */
-    hasNewConcerns: z.boolean(),
-    /** What was heard in the recording. */
-    transcript: z.string(),
-    /** The caregiver's own words, if they changed them afterwards. */
-    changedNote: z.string().nullable(),
-    hasRecording: z.boolean(),
-    confirmedBy: z.string(),
-    confirmedAt: z.iso.datetime(),
-  }),
+  confirmedNoteSchema,
 ]);
 export type OfficeNote = z.infer<typeof officeNoteSchema>;
-export type ConfirmedNote = Extract<OfficeNote, { status: 'confirmed' }>;
+export type ConfirmedNote = z.infer<typeof confirmedNoteSchema>;

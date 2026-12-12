@@ -9,10 +9,12 @@ const tints = [
 
 interface AvatarProps {
   person: { id: string; name: string; photo: string | null };
+  /** The size of the circle. */
+  className?: string;
 }
 
 /** A caregiver's photo, or their initials. Clients are shown as doors, so the two stay apart. */
-export function Avatar({ person }: AvatarProps) {
+export function Avatar({ person, className = 'size-[34px]' }: AvatarProps) {
   const [missing, setMissing] = useState<string | null>(null);
   if (person.photo && person.photo !== missing) {
     return (
@@ -23,7 +25,7 @@ export function Avatar({ person }: AvatarProps) {
         onError={() => {
           setMissing(person.photo);
         }}
-        className="size-[34px] flex-none rounded-full object-cover"
+        className={`flex-none rounded-full object-cover ${className}`}
       />
     );
   }
@@ -37,7 +39,7 @@ export function Avatar({ person }: AvatarProps) {
   return (
     <span
       aria-hidden="true"
-      className={`grid size-[34px] flex-none place-items-center rounded-full text-[13px] font-semibold ${tints[sum % tints.length]}`}
+      className={`grid flex-none place-items-center rounded-full text-[13px] font-semibold ${className} ${tints[sum % tints.length]}`}
     >
       {initials}
     </span>

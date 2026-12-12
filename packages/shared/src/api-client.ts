@@ -15,12 +15,21 @@ import {
   type VisitNote,
 } from './notes';
 import {
-  timesheetsSchema,
+  caregiverStorySchema,
+  clientStorySchema,
+  hoursReportSchema,
+  overviewSchema,
+  peopleSchema,
   visitRecordsSchema,
   visitsBetweenSchema,
+  type CaregiverStory,
+  type ClientStory,
   type FileFormat,
+  type HoursReport,
+  type Overview,
+  type People,
   type Period,
-  type Timesheets,
+  type ReportFilter,
   type VisitRecords,
   type VisitsBetween,
 } from './reports';
@@ -142,12 +151,24 @@ export interface ApiClient {
   /** Every visit between two days, both included. Office only, like all below. */
   visitsBetween: (period: Period, signal?: AbortSignal) => Promise<VisitsBetween>;
   /** Finished visits without an open problem. */
-  records: (period: Period, signal?: AbortSignal) => Promise<VisitRecords>;
-  recordsFile: (period: Period, format: FileFormat) => Promise<Blob>;
-  /** The hours of the week that holds this day. */
-  timesheets: (week: string, signal?: AbortSignal) => Promise<Timesheets>;
-  timesheetsFile: (week: string) => Promise<Blob>;
+  records: (filter: ReportFilter, signal?: AbortSignal) => Promise<VisitRecords>;
+  recordsFile: (filter: ReportFilter, format: FileFormat) => Promise<Blob>;
+  overview: (filter: ReportFilter, signal?: AbortSignal) => Promise<Overview>;
+  hours: (filter: ReportFilter, signal?: AbortSignal) => Promise<HoursReport>;
+  hoursFile: (filter: ReportFilter) => Promise<Blob>;
+  people: (signal?: AbortSignal) => Promise<People>;
+  /** One client or caregiver: the week that holds this day, and the last four weeks. */
+  client: (id: string, week: string, signal?: AbortSignal) => Promise<ClientStory>;
+  caregiver: (id: string, week: string, signal?: AbortSignal) => Promise<CaregiverStory>;
 }
+
+const reportQuery = ({ from, to, clientId, caregiverId }: ReportFilter): string =>
+  [
+    `from=${from}`,
+    `to=${to}`,
+    ...(clientId ? [`clientId=${clientId}`] : []),
+    ...(caregiverId ? [`caregiverId=${caregiverId}`] : []),
+  ].join('&');
 
 /** The one place both apps talk to the API. Every answer is checked before it is used. */
 export function createApiClient({ baseUrl, getToken, onSignedOut }: ApiClientOptions): ApiClient {
@@ -247,12 +268,19 @@ export function createApiClient({ baseUrl, getToken, onSignedOut }: ApiClientOpt
       request(`/visits/${visitId}/audit`, visitHistorySchema, signal ? { signal } : {}),
     visitsBetween: ({ from, to }, signal) =>
       request(`/visits?from=${from}&to=${to}`, visitsBetweenSchema, signal ? { signal } : {}),
-    records: ({ from, to }, signal) =>
-      request(`/records?from=${from}&to=${to}`, visitRecordsSchema, signal ? { signal } : {}),
-    recordsFile: async ({ from, to }, format) =>
-      (await send(`/exports/evv?from=${from}&to=${to}&format=${format}`)).blob(),
-    timesheets: (week, signal) =>
-      request(`/timesheets?week=${week}`, timesheetsSchema, signal ? { signal } : {}),
-    timesheetsFile: async (week) => (await send(`/exports/timesheets?week=${week}`)).blob(),
+    records: (filter, signal) =>
+      request(`/records?${reportQuery(filter)}`, visitRecordsSchema, signal ? { signal } : {}),
+    recordsFile: async (filter, format) =>
+      (await send(`/exports/evv?${reportQuery(filter)}&format=${format}`)).blob(),
+    overview: (filter, signal) =>
+      request(`/overview?${reportQuery(filter)}`, overviewSchema, signal ? { signal } : {}),
+    hours: (filter, signal) =>
+      request(`/hours?${reportQuery(filter)}`, hoursReportSchema, signal ? { signal } : {}),
+    hoursFile: async (filter) => (await send(`/exports/hours?${reportQuery(filter)}`)).blob(),
+    people: (signal) => request('/people', peopleSchema, signal ? { signal } : {}),
+    client: (id, week, signal) =>
+      request(`/clients/${id}?week=${week}`, clientStorySchema, signal ? { signal } : {}),
+    caregiver: (id, week, signal) =>
+      request(`/caregivers/${id}?week=${week}`, caregiverStorySchema, signal ? { signal } : {}),
   };
 }

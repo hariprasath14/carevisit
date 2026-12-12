@@ -1,16 +1,17 @@
 import {
   clock24In,
   todayIn,
-  type Period,
+  type HeldVisit,
+  type ReportFilter,
   type VisitRecord,
   type VisitRecords,
 } from '@carevisit/shared';
 import type { SignedInUser } from '../auth/users';
 import type { Db } from '../db';
 import type { VisitEventModel } from '../generated/prisma/models';
-import { openProblems, startsBetween, summaryDetails, visitsFor } from '../visits/list';
 import { findCorrections } from '../visits/review';
 import { toCsv } from './csv';
+import { findReportVisits, toCaregiver, toClient, type ReportVisit } from './visits';
 
 const toPlace = (event: VisitEventModel | undefined): VisitRecord['checkIn'] =>
   event
@@ -22,57 +23,67 @@ const toPlace = (event: VisitEventModel | undefined): VisitRecord['checkIn'] =>
       }
     : null;
 
+/** The sort keeps the order within a day. */
+const newestDayFirst = <T extends { date: string }>(list: T[]): T[] =>
+  list.sort((a, b) => b.date.localeCompare(a.date));
+
 /** Finished visits, newest day first. A visit with an open problem is held back. */
 export async function listRecords(
   db: Db,
   user: SignedInUser,
-  { from, to }: Period,
+  filter: ReportFilter,
   now = new Date(),
 ): Promise<VisitRecords> {
-  const { timeZone } = user.agency;
-  const visits = await db.visit.findMany({
-    where: {
-      ...visitsFor(user),
-      scheduledStart: await startsBetween(db, { from, to }, timeZone),
-      checkedInAt: { not: null },
-    },
-    orderBy: [{ scheduledStart: 'asc' }, { id: 'asc' }],
-    include: { ...summaryDetails, events: true },
-  });
-  const isHeld = (visit: (typeof visits)[number]) => openProblems(visit, now).length > 0;
-  const ready = visits.filter((visit) => !isHeld(visit));
+  const visits = await findReportVisits(db, user, filter, now);
+  const ready = visits.filter(({ outcome }) => outcome === 'finished');
   const corrections = await findCorrections(
     db,
     user,
-    ready.map(({ id }) => id),
+    ready.map(({ row }) => row.id),
   );
-
-  const records = ready.flatMap((visit): VisitRecord[] => {
-    const { client, caregiver, checkedInAt, checkedOutAt, events } = visit;
-    if (!checkedInAt || !checkedOutAt) return [];
-    return [
-      {
-        visitId: visit.id,
-        serviceType: visit.serviceType,
-        client: { id: client.id, name: client.name, address: client.address },
-        caregiver: { id: caregiver.id, name: caregiver.name, photo: caregiver.photo },
-        date: todayIn(timeZone, visit.scheduledStart),
-        start: checkedInAt.toISOString(),
-        end: checkedOutAt.toISOString(),
-        plannedStart: visit.scheduledStart.toISOString(),
-        plannedEnd: visit.scheduledEnd.toISOString(),
-        checkIn: toPlace(events.find(({ type }) => type === 'check_in')),
-        checkOut: toPlace(events.find(({ type }) => type === 'check_out')),
-        correction: corrections.get(visit.id) ?? null,
-      },
-    ];
+  const factsOf = ({ row, date }: ReportVisit, checkedInAt: Date) => ({
+    visitId: row.id,
+    serviceType: row.serviceType,
+    client: toClient(row),
+    caregiver: toCaregiver(row),
+    date,
+    start: checkedInAt.toISOString(),
+    plannedStart: row.scheduledStart.toISOString(),
+    checkIn: toPlace(row.events.find(({ type }) => type === 'check_in')),
   });
+
   return {
-    from,
-    to,
-    // The sort keeps the order within a day.
-    records: records.sort((a, b) => b.date.localeCompare(a.date)),
-    heldBack: visits.filter(isHeld).length,
+    from: filter.from,
+    to: filter.to,
+    records: newestDayFirst(
+      ready.flatMap((visit): VisitRecord[] => {
+        const { checkedInAt, checkedOutAt, scheduledEnd, events, id } = visit.row;
+        if (!checkedInAt || !checkedOutAt) return [];
+        return [
+          {
+            ...factsOf(visit, checkedInAt),
+            end: checkedOutAt.toISOString(),
+            plannedEnd: scheduledEnd.toISOString(),
+            checkOut: toPlace(events.find(({ type }) => type === 'check_out')),
+            correction: corrections.get(id) ?? null,
+          },
+        ];
+      }),
+    ),
+    held: newestDayFirst(
+      visits.flatMap((visit): HeldVisit[] => {
+        const { checkedInAt, checkedOutAt } = visit.row;
+        if (visit.outcome !== 'to_review' || !checkedInAt) return [];
+        return [
+          {
+            ...factsOf(visit, checkedInAt),
+            end: checkedOutAt?.toISOString() ?? null,
+            problems: visit.problems,
+            awayM: visit.awayM,
+          },
+        ];
+      }),
+    ),
   };
 }
 
