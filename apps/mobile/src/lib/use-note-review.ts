@@ -30,12 +30,13 @@ export function useNoteReview(visitId: string, note: VisitNote | null) {
     setRevision(note.revision);
     setMode('check');
   }
-  // What was taken off stays off, unless there are other worries now.
-  const worries = JSON.stringify(note?.concerns);
+  // What was taken off stays off, but a worry that is new or says something else starts again.
+  const worries = note?.concerns.map(({ type, summary, quote }) => [type, summary, quote].join());
   const [shownWorries, setShownWorries] = useState(worries);
-  if (note && worries !== shownWorries) {
+  if (worries && worries.join() !== shownWorries?.join()) {
     setShownWorries(worries);
-    setLeaveOut([]);
+    const isOff = (worry: string) => leaveOut.some((place) => shownWorries?.[place] === worry);
+    setLeaveOut(worries.flatMap((worry, i) => (isOff(worry) ? [i] : [])));
   }
 
   const before = (mode === 'english' ? note?.englishNote : note?.localNote) ?? '';

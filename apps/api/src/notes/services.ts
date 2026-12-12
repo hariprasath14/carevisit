@@ -7,11 +7,18 @@ export interface Transcriber {
   transcribe: (audio: Buffer, fileName: string, language: SpokenLanguage) => Promise<string>;
 }
 
+/** What else the writer should know. */
+export interface WriterHints {
+  /** English the caregiver typed. It is right, even where the transcript was misheard. */
+  english?: string;
+  /** What was wrong with the last answer, when this is the second try. */
+  mistake?: string;
+}
+
 /** Turns that text into a filled-in note. */
 export interface NoteWriter {
   name: string;
-  /** `mistake` says what was wrong with the last answer, when this is the second try. */
-  write: (transcript: string, language: SpokenLanguage, mistake?: string) => Promise<unknown>;
+  write: (transcript: string, language: SpokenLanguage, hints?: WriterHints) => Promise<unknown>;
 }
 
 const said = z.string().nullable().describe('In English, a few words. Null if not mentioned.');

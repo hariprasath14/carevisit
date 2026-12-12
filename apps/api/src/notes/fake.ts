@@ -72,7 +72,7 @@ export const createFakeTranscriber = (waitMs = 1500): Transcriber => ({
 /** Returns the note that belongs to the prepared text, or says plainly that it is a stand-in. */
 export const createFakeWriter = (waitMs = 1500): NoteWriter => ({
   name: 'fake',
-  write: async (transcript, language): Promise<WrittenNote> => {
+  write: async (transcript, language, { english } = {}): Promise<WrittenNote> => {
     await wait(waitMs);
     const { quote, localNote, noteText, ...sample } = samples[language];
     if (transcript !== sample.transcript) {
@@ -84,7 +84,8 @@ export const createFakeWriter = (waitMs = 1500): NoteWriter => ({
         medicines_seen_taken: null,
         pain: null,
         concerns: [],
-        englishNote: 'This is a stand-in note. Set NOTE_PROVIDER to groq for a real one.',
+        englishNote:
+          english ?? 'This is a stand-in note. Set NOTE_PROVIDER to groq for a real one.',
         localNote: transcript,
       };
     }
@@ -99,7 +100,7 @@ export const createFakeWriter = (waitMs = 1500): NoteWriter => ({
           englishText: 'Said the left leg hurts.',
         },
       ],
-      englishNote,
+      englishNote: english ?? englishNote,
       localNote,
     };
   },

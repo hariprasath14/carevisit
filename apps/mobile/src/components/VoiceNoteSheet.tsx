@@ -88,7 +88,7 @@ export function VoiceNoteSheet({ visit, voiceNote }: { visit: VisitDetail; voice
       >
         <SheetTitle>{words.yourNote}</SheetTitle>
         <NoteText note={step.note} leaveOut={leaveOut} />
-        <NoteDetails note={step.note} />
+        <NoteDetails note={step.note} leaveOut={leaveOut} />
       </BottomSheet>
     );
   }

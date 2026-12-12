@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { todayIn, type VisitCheck, type VisitDetail } from '@carevisit/shared';
+import { concernsText, todayIn, type VisitCheck, type VisitDetail } from '@carevisit/shared';
 import { api } from '../lib/api';
 import {
   dayName,
@@ -19,7 +19,6 @@ import {
 } from '../lib/board';
 import { say } from '../lib/message';
 import { useOpenVisit } from '../lib/open-visit';
-import { concernsText } from '../lib/note';
 import { concernKey, historyText } from '../lib/review';
 import { useNow } from '../lib/use-now';
 import { Button } from './Button';

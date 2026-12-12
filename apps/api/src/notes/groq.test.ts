@@ -58,6 +58,13 @@ describe('Groq', () => {
     expect(last).toContain('Did not fall.');
   });
 
+  it('does not translate again when the caregiver typed the English', async () => {
+    const spy = answer({ choices: [{ message: { content: '{}' } }] });
+    await createGroqWriter('key').write('காசு', 'ta-IN', { english: 'Had a fever.' });
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(sent(spy)?.body).toContain('corrected by the caregiver:\\nHad a fever.');
+  });
+
   it('keeps the caregiver’s words out of its errors', async () => {
     answer({ error: 'private words' }, 400);
     const request = createGroqWriter('key').write('private words', 'en-US');

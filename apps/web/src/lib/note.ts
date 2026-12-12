@@ -1,4 +1,5 @@
 import {
+  concernsText,
   todayIn,
   type ConfirmedNote,
   type NoteFields,
@@ -30,10 +31,6 @@ export interface NoteFact {
   name: string;
   value: string;
 }
-
-/** Several concerns as one sentence: "Ate very little, confused about the day". */
-export const concernsText = (summaries: string[]): string =>
-  capital(summaries.map((text) => text.charAt(0).toLowerCase() + text.slice(1)).join(', '));
 
 /** What was mentioned in the note. */
 export function saidFacts({ fields }: ConfirmedNote): NoteFact[] {

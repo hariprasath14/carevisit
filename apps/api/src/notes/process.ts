@@ -11,7 +11,8 @@ export interface NoteTools {
 }
 
 /**
- * Turns one recording into a draft note, or the caregiver's changed words into a new one. Throws when a service failed and trying later may help.
+ * Turns one recording into a draft note, or makes a draft match what the caregiver changed.
+ * Throws when a service failed and trying later may help.
  * On the last try it saves the failure instead, so the caregiver is told.
  */
 export async function processNote(
@@ -48,9 +49,16 @@ export async function processNote(
       // Kept at once, so a later problem does not lose it or pay for it twice.
       await db.careNote.update({ where, data: { transcript, model: transcriber.name } });
     }
-    const { changedNote } = note;
-    const answer = await writeNote(writer, changedNote ?? transcript, language);
-    const own = changedNote === null ? answer : withOwnWords(answer, changedNote);
+    const { changedNote, changedEnglish, localNote } = note;
+    const isChanged = changedNote !== null || changedEnglish !== null;
+    const answer = await writeNote(
+      writer,
+      changedNote ?? transcript,
+      language,
+      changedEnglish ?? undefined,
+    );
+    // What the caregiver typed, or has read already, stays as it is.
+    const own = isChanged && localNote !== null ? withOwnWords(answer, localNote) : answer;
     const written = language === 'en-US' ? withOneNote(own) : own;
     const model = note.model ?? transcriber.name;
     await db.careNote.update({
@@ -63,7 +71,7 @@ export async function processNote(
         changeInCondition: written.concerns.length > 0,
         suggestedConcerns: written.concerns,
         // A changed note is written again by the same writer.
-        model: model.endsWith(writer.name) && changedNote ? model : `${model} + ${writer.name}`,
+        model: model.endsWith(writer.name) && isChanged ? model : `${model} + ${writer.name}`,
       },
     });
   } catch (error) {

@@ -62,6 +62,23 @@ describe('checking the AI’s note', () => {
     expect(checkNote({ ...good, englishNote: 'आधा खाया।' }, spoken)).toContain('English');
   });
 
+  it('finds the sentence of a worry that the AI did not copy exactly', () => {
+    const [concern] = good.concerns;
+    const concerns = [{ ...concern, englishText: 'the left leg is hurting' }];
+    expect(checkNote({ ...good, concerns }, spoken)).toMatchObject({
+      concerns: [{ englishText: 'The left leg hurts.' }],
+    });
+  });
+
+  it('keeps typed English, and highlights in that', () => {
+    const typed = 'Ate half. The left leg hurts badly!';
+    const concerns = good.concerns.map((one) => ({ ...one, englishText: 'The left leg hurts.' }));
+    expect(checkNote({ ...good, concerns }, spoken, typed)).toMatchObject({
+      englishNote: typed,
+      concerns: [{ englishText: 'The left leg hurts badly!' }],
+    });
+  });
+
   it('drops a highlight that is not in the note', () => {
     const concerns = good.concerns.map((concern) => ({
       ...concern,
@@ -80,7 +97,7 @@ describe('asking the AI', () => {
     await expect(writeNote(writer, spoken, 'es-US')).resolves.toMatchObject({
       localNote: good.localNote,
     });
-    expect(writer.write.mock.calls[1]?.[2]).toContain('quote');
+    expect(writer.write.mock.calls[1]?.[2]?.mistake).toContain('quote');
   });
 
   it('gives up after the second bad answer', async () => {

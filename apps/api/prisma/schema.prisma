@@ -274,6 +274,8 @@ model CareNote {
   localNote         String?      @map("local_note")
   /// The caregiver's own words after they changed them. The transcript stays as it was.
   changedNote       String?      @map("changed_note")
+  /// The English as the caregiver typed it, if they changed only that. The AI may not rewrite it.
+  changedEnglish    String?      @map("changed_english")
   /// Goes up with every change, so nobody can save a version they have not seen.
   revision          Int          @default(0)
   changeInCondition Boolean      @default(false) @map("change_in_condition")

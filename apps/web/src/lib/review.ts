@@ -1,4 +1,5 @@
 import {
+  concernsText,
   todayIn,
   type ConfirmedNote,
   type ExceptionType,
@@ -8,7 +9,6 @@ import {
   type VisitDetail,
 } from '@carevisit/shared';
 import { dayShort, distanceText, firstName, timeIn } from './board';
-import { concernsText } from './note';
 
 const MINUTE = 60_000;
 

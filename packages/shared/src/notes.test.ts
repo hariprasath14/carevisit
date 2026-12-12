@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cutNote } from './notes';
+import { concernsText, cutNote } from './notes';
 
 const parts = (note: string, worries: (string | null)[]) =>
   cutNote(note, worries).map(({ text, isWorry }) => (isWorry ? `[${text}]` : text));
@@ -29,5 +29,13 @@ describe('highlighting a worry', () => {
     ).toBe(note);
     expect(parts(note, ['not there', null])).toEqual([note]);
     expect(cutNote('', ['x'])).toEqual([]);
+  });
+});
+
+describe('the title of some concerns', () => {
+  it('reads as one sentence', () => {
+    expect(concernsText(['fever'])).toBe('Fever');
+    expect(concernsText(['Ate very little', 'Confused'])).toBe('Ate very little, confused');
+    expect(concernsText([])).toBe('');
   });
 });

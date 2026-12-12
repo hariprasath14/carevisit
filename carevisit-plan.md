@@ -194,7 +194,7 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | Speech to text | ElevenLabs Scribe v3 instead of Whisper or Amazon Transcribe. On three real Tamil recordings (12 December 2026), Whisper wrote nonsense and Scribe v3 wrote what was said. The free plan covers about 4.5 hours a month, without a commercial licence; after that, $0.20 an hour |
 | A made-up worry | Refused: the quoted words must be in the transcript. The AI is asked once more, then the note fails and the recording is kept |
 | Recording again | Makes a new draft. The old recording is kept, and only the newest note counts |
-| Changing a note | New words in the caregiver's language always get new English and a new look for worries. The English can also be changed alone. The recording and the first text stay as they were |
+| Changing a note | New words in the caregiver's language always get new English and a new look for worries. The English can also be changed alone: it stays as typed, and the worries are looked at again to match it. The recording and the first text stay as they were |
 | A worry that is not right | The caregiver can take it off. The office is not told, but it stays on record as taken off |
 | Saving a note | Can wait until after check-out. A saved note cannot be changed, and no new one can be recorded. Until then the office sees only that it is not confirmed |
 | English speakers | Check the same words the office reads, because there is nothing to translate |

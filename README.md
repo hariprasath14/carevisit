@@ -103,7 +103,7 @@ During a visit the caregiver taps **Record a note** and speaks for up to a minut
 
 - The AI may only use what was said. The server checks its answer: it must follow a fixed form, and every worry must quote words that are really in the text.
 - The AI can still misunderstand, above all everyday speech, so the caregiver reads the note in their own language first.
-- The caregiver can change the note, take off a worry that is not right, and then save it. New words get new English, and the caregiver checks it again.
+- The caregiver can change the note, take off a worry that is not right, and then save it. New words get new English. The English can also be changed alone. Either way the app looks for worries again, and the caregiver checks the result.
 - Until it is saved, the office sees only that a note is not confirmed yet. After that it gets the note, the original words and the recording, and nobody can change them.
 - The work runs in the background and is tried again if a service does not answer. If it still fails, the recording is kept and the caregiver can try again.
 - Without a connection, the recording waits on the phone while the app is open.

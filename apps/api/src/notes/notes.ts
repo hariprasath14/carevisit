@@ -160,9 +160,20 @@ function checkSeen(note: CareNote, revision: number): void {
   if (note.revision !== revision) throw new HttpError(409, 'This note has changed');
 }
 
+/** Where typed words are kept. For an English speaker, the English is their own note. */
+function typedIn(note: CareNote, change: ChangeNote): Prisma.CareNoteUpdateInput {
+  if ('englishNote' in change && note.language !== 'en-US') {
+    return { englishNote: change.englishNote, changedEnglish: change.englishNote };
+  }
+  const own = 'englishNote' in change ? change.englishNote : change.localNote;
+  // New words need new English, so English typed earlier no longer counts.
+  return { localNote: own, changedNote: own, changedEnglish: null };
+}
+
 /**
- * Changes a draft. New words in the caregiver's language go back to the AI for new English and
- * a new look for worries. New English is kept as it was typed. The transcript never changes.
+ * Changes a draft, and sends it back to the AI so everything matches again. New words in the
+ * caregiver's language get new English. New English is kept as it was typed. Both get a new look
+ * for worries. The transcript never changes.
  */
 export async function changeNote(
   db: Db,
@@ -176,17 +187,15 @@ export async function changeNote(
     if (note.status === 'confirmed') throw new HttpError(409, 'This note is already saved');
     checkSeen(note, change.revision);
     if (note.revision >= CHANGES_PER_NOTE) throw new HttpError(429, 'Too many changes');
-    const { localNote, englishNote } = { localNote: null, englishNote: null, ...change };
     const changed = await tx.careNote.update({
       where: { agencyId_id: { agencyId: user.agencyId, id: noteId } },
       data: {
         revision: { increment: 1 },
-        ...(localNote === null
-          ? { englishNote }
-          : { localNote, changedNote: localNote, progress: 'waiting' }),
+        progress: 'waiting',
+        ...typedIn(note, change),
       },
     });
-    if (localNote !== null) await addToQueue(tx, noteId);
+    await addToQueue(tx, noteId);
     return toVisitNote(changed);
   });
 }

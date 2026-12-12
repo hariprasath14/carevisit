@@ -74,7 +74,7 @@ export const createGroqTranscriber = (apiKey: string): Transcriber => ({
 /** Everyday words the translator got wrong in a test. */
 const everydayWords: Partial<Record<SpokenLanguage, string>> = {
   'ta-IN':
-    'பரவால்ல, பரவாயில்ல = it is okay, it is better. உடம்ப தொடச்சு விட்டேன் = I wiped their body clean. அடி படல = was not hurt.',
+    'பரவால்ல, பரவாயில்ல = it is okay, it is better. உடம்ப தொடச்சு விட்டேன் = I wiped their body clean. அடி படல = was not hurt. காய்ச்சல் அடிக்குது, காச்சல் அடிச்சுச்சு = has a fever, had a fever. The recording is sometimes misheard: "காசு அடிச்சிட்டு இருந்துச்சு" about a client means they had a fever. It is not about money or a cough.',
 };
 
 const translatorRules = (language: string, words = '') =>
@@ -86,6 +86,7 @@ const rules = (
 
 Rules:
 - The English translation, when there is one, tells you what the words mean. Trust it.
+- If the caregiver corrected the English themselves, it is right, also where their own words seem to say something else. Copy it into englishNote without changing a letter, and take the fields and every concern's type, summary and englishText from it. A concern they corrected away is not a concern.
 - Use only what the caregiver said. Never add, guess or explain anything.
 - If something was not mentioned, its field is null.
 - Write the fields, every summary and englishNote in plain, short English, whatever language was spoken.
@@ -94,7 +95,7 @@ Rules:
 - Write "he" or "she" only if the caregiver's words or the English translation do, never because of a name.
 - Never name or suggest an illness, a cause or a treatment.
 - localNote: the caregiver's own words in ${language}, tidied up. Keep their sentences, their order and their way of speaking of the client. Only take out "um", "okay" and repeated words, and fix the punctuation. Do not put it into formal language.
-- concerns: go through what was said and add one for each of these, every time it is said, even if it sounds small or the client was not hurt: a fall, a slip or a trip (fall); any pain (pain); eating or drinking little, or leaving part of a meal (eating_less); forgetting, or being confused (confusion); any other change for the worse, such as swelling, a wound, being dizzy, weak or very tired, sleeping badly, or not taking medicine (other). Only what really happened: "no pain" or "did not fall" is good news, not a concern. Leave the list empty if there is none.
+- concerns: go through what was said and add one for each of these, every time it is said, even if it sounds small or the client was not hurt: a fall, a slip or a trip (fall); any pain (pain); eating or drinking little, or leaving part of a meal (eating_less); forgetting, or being confused (confusion); any other change for the worse, such as a fever, a cough, swelling, a wound, being dizzy, weak or very tired, sleeping badly, or not taking medicine (other). Only what really happened: "no pain" or "did not fall" is good news, not a concern. Leave the list empty if there is none.
 - quote: copy the caregiver's exact words from the text, in ${language}, without changing a letter.
 - noteText: copy the exact sentence of localNote that states this concern, without changing a letter.
 - englishText: copy the exact sentence of englishNote that states this concern, without changing a letter.
@@ -127,15 +128,17 @@ async function translate(
 
 export const createGroqWriter = (apiKey: string): NoteWriter => ({
   name: `${ENGLISH_MODEL} + ${NOTE_MODEL}`,
-  write: async (transcript, language, mistake) => {
-    const english = language === 'en-US' ? '' : await translate(transcript, language, apiKey);
+  write: async (transcript, language, { english: typed, mistake } = {}) => {
+    const english =
+      typed ?? (language === 'en-US' ? '' : await translate(transcript, language, apiKey));
+    const title = typed ? 'In English, corrected by the caregiver' : 'In English';
     const answer = await post('/chat/completions', apiKey, {
       model: NOTE_MODEL,
       temperature: 0,
       messages: [
         { role: 'system', content: rules(languages[language].name) },
         { role: 'user', content: `What the caregiver said:\n${transcript}` },
-        ...(english ? [{ role: 'user', content: `In English:\n${english}` }] : []),
+        ...(english ? [{ role: 'user', content: `${title}:\n${english}` }] : []),
         ...(mistake
           ? [{ role: 'user', content: `Your last answer was not accepted: ${mistake} Try again.` }]
           : []),

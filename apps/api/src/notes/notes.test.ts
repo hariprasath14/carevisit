@@ -298,7 +298,7 @@ describe('changing a draft', () => {
     expect(api.queued).toEqual([id]);
 
     await processNote(db, tools({ writer: armWriter }), id, false);
-    expect(armWriter.write).toHaveBeenCalledWith(newWords, 'ta-IN');
+    expect(armWriter.write).toHaveBeenCalledWith(newWords, 'ta-IN', {});
     expect(await priya.visitNote(visitId)).toMatchObject({
       progress: 'ready',
       transcript: before?.transcript,
@@ -327,12 +327,64 @@ describe('changing a draft', () => {
     });
   });
 
-  it('can change the English alone, without asking the AI', async () => {
+  it('keeps typed English, and makes the worries match it', async () => {
     const id = await readyNote();
     const before = await priya.visitNote(visitId);
+    const typed = 'Helped with the bath. The client was fever.';
+    const waiting = await priya.changeNote(id, { revision: 0, englishNote: typed });
+    expect(waiting).toMatchObject({ progress: 'waiting', revision: 1, englishNote: typed });
+    expect(api.queued).toEqual([id]);
+
+    const write = vi.fn<NoteTools['writer']['write']>(() =>
+      Promise.resolve({
+        ...fieldsLeftOut,
+        concerns: [
+          {
+            type: 'other',
+            summary: 'Fever',
+            quote: 'இடது கால் வலிக்கிறது',
+            noteText: 'இடது கால் வலிப்பதாகச் சொன்னார்.',
+            englishText: 'The client had a fever.',
+          },
+        ],
+        englishNote: 'Helped with the bath. The client had a fever.',
+        localNote: 'something else',
+      }),
+    );
+    await processNote(db, tools({ writer: { name: 'fake', write } }), id, false);
+    expect(write).toHaveBeenCalledWith(before?.transcript, 'ta-IN', { english: typed });
+    expect(await priya.visitNote(visitId)).toMatchObject({
+      progress: 'ready',
+      transcript: before?.transcript,
+      localNote: before?.localNote,
+      englishNote: typed,
+      concerns: [
+        {
+          summary: 'Fever',
+          noteText: 'இடது கால் வலிப்பதாகச் சொன்னார்.',
+          englishText: 'The client was fever.',
+        },
+      ],
+    });
+  });
+
+  it('writes new English when their own words change after it', async () => {
+    const id = await readyNote();
+    await priya.changeNote(id, { revision: 0, englishNote: 'Typed before.' });
+    await processNote(db, tools(), id, false);
+    await priya.changeNote(id, { revision: 1, localNote: newWords });
+    await processNote(db, tools({ writer: armWriter }), id, false);
+    expect(await priya.visitNote(visitId)).toMatchObject({
+      localNote: newWords,
+      englishNote: 'Helped with the bath. Their right arm hurts.',
+    });
+  });
+
+  it('takes typed English as the own words of an English speaker', async () => {
+    const id = await readyNote();
+    await db.careNote.update({ where: { id }, data: { language: 'en-US' } });
     const changed = await priya.changeNote(id, { revision: 0, englishNote: 'All went well.' });
-    expect(changed).toEqual({ ...before, englishNote: 'All went well.', revision: 1 });
-    expect(api.queued).toEqual([]);
+    expect(changed).toMatchObject({ localNote: 'All went well.' });
   });
 
   it('refuses a version that is not the newest, and anyone else', async () => {
@@ -342,6 +394,7 @@ describe('changing a draft', () => {
     expect(await statusOf(anita.changeNote(id, change))).toBe(404);
     expect(await statusOf((await office()).changeNote(id, change))).toBe(403);
     await priya.changeNote(id, change);
+    await processNote(db, tools(), id, false);
     expect(await statusOf(priya.changeNote(id, change))).toBe(409);
     expect(await statusOf(priya.confirmNote(id, { revision: 0, leaveOut: [] }))).toBe(409);
     await readyNote('two');

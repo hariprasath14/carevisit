@@ -29,6 +29,12 @@ export const suggestedConcernSchema = z.object({
 });
 export type SuggestedConcern = z.infer<typeof suggestedConcernSchema>;
 
+/** Several concerns as one title: "Ate very little, confused about the day". */
+export function concernsText(summaries: string[]): string {
+  const text = summaries.map((one) => one.charAt(0).toLowerCase() + one.slice(1)).join(', ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export interface NotePart {
   text: string;
   isWorry: boolean;
@@ -88,8 +94,8 @@ const noteText = z.string().trim().min(1).max(MAX_NOTE_LETTERS);
 const revision = z.number().int().nonnegative();
 
 /**
- * Body of PATCH /notes/:id. New words in the caregiver's language get a new English note and
- * a new look for worries. New English changes only the English.
+ * Body of PATCH /notes/:id. New words in the caregiver's language get a new English note. New
+ * English is kept as typed. Either way there is a new look for worries.
  */
 export const changeNoteSchema = z.union([
   z.strictObject({ revision, localNote: noteText }),

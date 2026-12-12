@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
 import {
   ApiError,
+  concernsText,
   type ConfirmedNote,
   type ReviewQueue,
   type VisitDetail,
@@ -9,7 +10,7 @@ import {
 import { api } from '../lib/api';
 import { firstName } from '../lib/board';
 import { say } from '../lib/message';
-import { concernsText, saidFacts, whenSaved } from '../lib/note';
+import { saidFacts, whenSaved } from '../lib/note';
 import { nextSteps } from '../lib/review';
 import { reviewKey } from '../lib/review-queue';
 import { Button } from './Button';

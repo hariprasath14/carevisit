@@ -32,6 +32,7 @@ export function NoteReviewContent({ note, review, onRecordAgain }: NoteReviewCon
         <Worries note={note} review={review} />
         <NoteDetails
           note={note}
+          leaveOut={review.leaveOut}
           showsEnglish={review.showsEnglish}
           onChangeEnglish={() => {
             review.startChange('english');
