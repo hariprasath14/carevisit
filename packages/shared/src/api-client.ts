@@ -11,6 +11,7 @@ import {
   type ChangeNote,
   type ConfirmNote,
   type Recording,
+  type SeeConcerns,
   type VisitNote,
 } from './notes';
 import {
@@ -122,9 +123,11 @@ export interface ApiClient {
   noteRecording: (noteId: string, signal?: AbortSignal) => Promise<Blob>;
   /** The whole agency's visits on one day. Office only. Leave the date out for today. */
   board: (options?: { date?: string; signal?: AbortSignal }) => Promise<Board>;
-  /** Every visit with an open problem, on any day. Office only, like the two below. */
+  /** Visits with a problem or a new concern, on any day. Office only, like the three below. */
   reviewQueue: (signal?: AbortSignal) => Promise<ReviewQueue>;
   approveVisit: (visitId: string, body: ApproveVisit) => Promise<VisitDetail>;
+  /** Marks a note's concerns as seen. Answers 409 when somebody already did. */
+  seeConcerns: (noteId: string, body: SeeConcerns) => Promise<VisitDetail>;
   visitHistory: (visitId: string, signal?: AbortSignal) => Promise<VisitHistory>;
 }
 
@@ -220,6 +223,8 @@ export function createApiClient({ baseUrl, getToken, onSignedOut }: ApiClientOpt
     reviewQueue: (signal) => request('/review', reviewQueueSchema, signal ? { signal } : {}),
     approveVisit: (visitId, body) =>
       request(`/visits/${visitId}/approve`, visitDetailSchema, { method: 'POST', body }),
+    seeConcerns: (noteId, body) =>
+      request(`/notes/${noteId}/seen`, visitDetailSchema, { method: 'POST', body }),
     visitHistory: (visitId, signal) =>
       request(`/visits/${visitId}/audit`, visitHistorySchema, signal ? { signal } : {}),
   };

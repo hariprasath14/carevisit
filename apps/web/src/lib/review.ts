@@ -1,11 +1,14 @@
 import {
   todayIn,
+  type ConfirmedNote,
   type ExceptionType,
   type HistoryEntry,
+  type ReviewQueue,
   type VisitCheck,
   type VisitDetail,
 } from '@carevisit/shared';
 import { dayShort, distanceText, firstName, timeIn } from './board';
+import { concernsText } from './note';
 
 const MINUTE = 60_000;
 
@@ -91,6 +94,13 @@ export function quickReasons(type: ExceptionType, visit: VisitDetail): string[] 
 /** One line of a visit's history. */
 export function historyText(entry: HistoryEntry, timeZone: string): string {
   if (entry.type === 'note') return `${firstName(entry.by)} saved the note`;
+  if (entry.type === 'concerns_seen') {
+    const { by, concerns, nextStep } = entry;
+    const what = concerns.length === 1 ? 'concern' : 'concerns';
+    const text = concernsText(concerns);
+    const seen = `${by} saw the ${what}: ${text.charAt(0).toLowerCase()}${text.slice(1)}.`;
+    return nextStep ? `${seen} Next step: ${nextStep}` : seen;
+  }
   if (entry.type !== 'approved') {
     const did = entry.type === 'check_in' ? 'in' : 'out';
     return `${firstName(entry.by)} checked ${did}, ${distanceText(entry.distanceM)} from the door`;
@@ -107,10 +117,30 @@ export function historyText(entry: HistoryEntry, timeZone: string): string {
   return [`${entry.by} approved the visit.`, ...changes, `Reason: ${entry.reason}`].join(' ');
 }
 
-/** A visit's problems in one line, with the day in front unless it is today. */
+/** A line of the list, with the day in front unless it is today. */
+function withDay(text: string, at: string, timeZone: string, now: number): string {
+  const day = todayIn(timeZone, new Date(at));
+  return day === todayIn(timeZone, new Date(now)) ? text : `${dayShort(day)}: ${text}`;
+}
+
+/** A visit's problems in one line. */
 export function queueLine(visit: VisitDetail, timeZone: string, now: number): string {
   const lines = problemsInOrder(visit).map((type) => problemLine(type, visit));
-  const day = todayIn(timeZone, new Date(visit.scheduledStart));
-  const isToday = day === todayIn(timeZone, new Date(now));
-  return `${isToday ? '' : `${dayShort(day)}: `}${lines.join(', ')}`;
+  return withDay(lines.join(', '), visit.scheduledStart, timeZone, now);
 }
+
+/** A note's concerns in one line. */
+export function concernLine(note: ConfirmedNote, timeZone: string, now: number): string {
+  const text = concernsText(note.concerns.map(({ summary }) => summary));
+  return withDay(text, note.confirmedAt, timeZone, now);
+}
+
+/** What the office might do about a concern, so they do not have to type it. */
+export const nextSteps = ['Call the family', 'Tell the nurse', 'Watch at the next visit'];
+
+/** Names a concern in the address of the review page. A problem is named by its visit alone. */
+export const concernKey = (visitId: string): string => `concern-${visitId}`;
+
+/** How many things are waiting, problems and concerns together. */
+export const toReviewCount = ({ visits, concerns }: ReviewQueue): number =>
+  visits.length + concerns.length;

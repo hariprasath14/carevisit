@@ -4,8 +4,13 @@ import { visitDetailSchema } from './visits';
 
 const DAY = 86_400_000;
 
-/** Response of GET /review: every visit with an open problem, oldest first. */
-export const reviewQueueSchema = z.object({ visits: visitDetailSchema.array() });
+/** Response of GET /review: everything the office still has to look at, on any day. */
+export const reviewQueueSchema = z.object({
+  /** Visits with an open problem, oldest first. */
+  visits: visitDetailSchema.array(),
+  /** Visits whose note has concerns that nobody has seen, newest note first. */
+  concerns: visitDetailSchema.array(),
+});
 export type ReviewQueue = z.infer<typeof reviewQueueSchema>;
 
 /** Body of POST /visits/:id/approve. It settles every open problem of the visit at once. */
@@ -51,6 +56,13 @@ export const visitHistorySchema = z.object({
         distanceM: z.number(),
       }),
       z.object({ type: z.literal('note'), at: z.iso.datetime(), by: z.string() }),
+      z.object({
+        type: z.literal('concerns_seen'),
+        at: z.iso.datetime(),
+        by: z.string(),
+        concerns: z.string().array(),
+        nextStep: z.string().nullable(),
+      }),
       z.object({
         type: z.literal('approved'),
         at: z.iso.datetime(),

@@ -7,13 +7,13 @@ interface DemoNote {
   local: string;
   transcript: string;
   fields: NoteFields;
-  concern?: {
+  concerns?: {
     type: ConcernType;
     summary: string;
     quote: string;
     noteText: string;
     englishText: string;
-  };
+  }[];
 }
 
 /**
@@ -60,13 +60,15 @@ export const visits: DemoVisit[] = [
         mood: 'Good',
         pain: 'Left leg',
       },
-      concern: {
-        type: 'pain',
-        summary: 'Pain in the left leg',
-        quote: 'இடது கால் வலிக்கிறது என்று சொன்னார்',
-        noteText: 'இடது கால் வலிப்பதாகச் சொன்னார்.',
-        englishText: 'He said his left leg hurts.',
-      },
+      concerns: [
+        {
+          type: 'pain',
+          summary: 'Pain in the left leg',
+          quote: 'இடது கால் வலிக்கிறது என்று சொன்னார்',
+          noteText: 'இடது கால் வலிப்பதாகச் சொன்னார்.',
+          englishText: 'He said his left leg hurts.',
+        },
+      ],
     },
   },
   { client: 1, caregiver: 0, start: 0, end: 60 },
@@ -163,19 +165,28 @@ export const visits: DemoVisit[] = [
     note: {
       at: -64,
       english:
-        'Helped Nancy with her bath. She ate only a little soup and said she was not hungry. She was very calm.',
+        'Helped Nancy with her bath. She ate only a little soup and said she was not hungry. She was confused about what day it was.',
       local:
-        'Ayudé a Nancy con el baño. Solo comió un poco de sopa y dijo que no tenía hambre. Estaba muy tranquila.',
+        'Ayudé a Nancy con el baño. Solo comió un poco de sopa y dijo que no tenía hambre. Estaba confundida y no sabía qué día era.',
       transcript:
-        'Ayudé a Nancy con el baño. Solo comió un poco de sopa y dijo que no tenía hambre. Estaba muy tranquila.',
-      fields: { meals: 'Only a little soup', bathing: 'Helped with bath', mood: 'Calm' },
-      concern: {
-        type: 'eating_less',
-        summary: 'Eating less than usual',
-        quote: 'Solo comió un poco de sopa y dijo que no tenía hambre',
-        noteText: 'Solo comió un poco de sopa y dijo que no tenía hambre.',
-        englishText: 'She ate only a little soup and said she was not hungry.',
-      },
+        'Ayudé a Nancy con el baño. Solo comió un poco de sopa y dijo que no tenía hambre. Estaba confundida y no sabía qué día era.',
+      fields: { meals: 'Only a little soup', bathing: 'Helped with bath', mood: 'Confused' },
+      concerns: [
+        {
+          type: 'eating_less',
+          summary: 'Ate very little',
+          quote: 'Solo comió un poco de sopa y dijo que no tenía hambre',
+          noteText: 'Solo comió un poco de sopa y dijo que no tenía hambre.',
+          englishText: 'She ate only a little soup and said she was not hungry.',
+        },
+        {
+          type: 'confusion',
+          summary: 'Confused about the day',
+          quote: 'Estaba confundida y no sabía qué día era',
+          noteText: 'Estaba confundida y no sabía qué día era.',
+          englishText: 'She was confused about what day it was.',
+        },
+      ],
     },
   },
   { client: 16, caregiver: 6, start: -60, end: 0, in: -57, metres: 44, tasks: 2 },

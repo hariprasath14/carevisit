@@ -101,6 +101,21 @@ describe('the history', () => {
     expect(historyText(entry, timeZone)).toBe('Grace saved the note');
   });
 
+  it('tells who saw a concern, and what happens next', () => {
+    const entry: HistoryEntry = {
+      type: 'concerns_seen',
+      at: at('11:00'),
+      by: 'Nina Brooks',
+      concerns: ['Pain in the left leg'],
+      nextStep: null,
+    };
+    expect(historyText(entry, timeZone)).toBe('Nina Brooks saw the concern: pain in the left leg.');
+    const two = { ...entry, concerns: ['Ate very little', 'Confused'], nextStep: 'Tell the nurse' };
+    expect(historyText(two, timeZone)).toBe(
+      'Nina Brooks saw the concerns: ate very little, confused. Next step: Tell the nurse',
+    );
+  });
+
   it('tells who changed what, and why', () => {
     const recorded = { checkedInAt: at('09:27'), checkedOutAt: null };
     expect(historyText(approved(recorded, recorded), timeZone)).toBe(

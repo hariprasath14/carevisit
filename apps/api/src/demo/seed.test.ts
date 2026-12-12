@@ -53,7 +53,7 @@ describe('demo data', () => {
 
   it("quotes the caregiver's own words for each concern", async () => {
     const concerns = await db.concern.findMany({ include: { note: true } });
-    expect(concerns).toHaveLength(2);
+    expect(concerns).toHaveLength(3);
     for (const concern of concerns) expect(concern.note.transcript).toContain(concern.quote);
   });
 

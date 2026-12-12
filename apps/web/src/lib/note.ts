@@ -31,14 +31,22 @@ export interface NoteFact {
   value: string;
 }
 
+/** Several concerns as one sentence: "Ate very little, confused about the day". */
+export const concernsText = (summaries: string[]): string =>
+  capital(summaries.map((text) => text.charAt(0).toLowerCase() + text.slice(1)).join(', '));
+
+/** What was mentioned in the note. */
+export function saidFacts({ fields }: ConfirmedNote): NoteFact[] {
+  return Object.entries(fieldNames)
+    .map(([key, name]) => ({ name, value: capital(fields[key as keyof NoteFields] ?? '') }))
+    .filter(({ value }) => value !== '');
+}
+
 /** What to flag first, then what was mentioned in the note. */
-export function noteFacts({ concerns, fields }: ConfirmedNote): NoteFact[] {
-  const flagged = concerns.map(({ summary }) => capital(summary)).join(', ');
-  const said = Object.entries(fieldNames).map(([key, name]) => ({
-    name,
-    value: capital(fields[key as keyof NoteFields] ?? ''),
-  }));
-  return [{ name: 'Flagged', value: flagged }, ...said].filter(({ value }) => value !== '');
+export function noteFacts(note: ConfirmedNote): NoteFact[] {
+  const flagged = concernsText(note.concerns.map(({ summary }) => summary));
+  const said = saidFacts(note);
+  return flagged ? [{ name: 'Flagged', value: flagged }, ...said] : said;
 }
 
 /** "today at 9:14 am", or "12 Dec at 9:14 am". */

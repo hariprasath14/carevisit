@@ -1,10 +1,16 @@
 import { raw, Router } from 'express';
 import { z } from 'zod';
-import { changeNoteSchema, confirmNoteSchema, MAX_NOTE_BYTES } from '@carevisit/shared';
+import {
+  changeNoteSchema,
+  confirmNoteSchema,
+  MAX_NOTE_BYTES,
+  seeConcernsSchema,
+} from '@carevisit/shared';
 import { requireRole, requireUser, signedInUser } from '../auth/middleware';
 import type { Tokens } from '../auth/token';
 import type { Db } from '../db';
 import { HttpError, parseInput } from '../http-error';
+import { seeConcerns } from './concerns';
 import {
   addNote,
   changeNote,
@@ -17,7 +23,7 @@ import {
 
 const params = z.object({ id: z.uuid() });
 
-/** Drafts belong to the caregiver. The office gets only the recording of a confirmed note here. */
+/** Drafts belong to the caregiver. The office can only use a confirmed note. */
 export function noteRoutes(db: Db, tokens: Tokens, intake: NoteIntake): Router {
   const router = Router();
   const signedIn = requireUser(db, tokens);
@@ -56,6 +62,12 @@ export function noteRoutes(db: Db, tokens: Tokens, intake: NoteIntake): Router {
     const { id } = parseInput(params, req.params);
     const input = parseInput(confirmNoteSchema, req.body);
     res.json({ note: await confirmNote(db, signedInUser(res), id, input) });
+  });
+
+  router.post('/notes/:id/seen', signedIn, requireRole('coordinator'), async (req, res) => {
+    const { id } = parseInput(params, req.params);
+    const input = parseInput(seeConcernsSchema, req.body);
+    res.json(await seeConcerns(db, signedInUser(res), id, input));
   });
 
   router.get('/notes/:id/audio', signedIn, requireRole('coordinator'), async (req, res) => {

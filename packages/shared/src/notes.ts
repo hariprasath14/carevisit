@@ -105,6 +105,13 @@ export const confirmNoteSchema = z.object({
 });
 export type ConfirmNote = z.infer<typeof confirmNoteSchema>;
 
+/** Body of POST /notes/:id/seen. It marks every concern of the note as seen at once. */
+export const seeConcernsSchema = z.object({
+  /** What the office will do about it. Not everything needs a next step. */
+  nextStep: z.string().trim().min(1).max(300).nullable(),
+});
+export type SeeConcerns = z.infer<typeof seeConcernsSchema>;
+
 /** A visit's note as the office sees it. A draft shows only that there is one. */
 export const officeNoteSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('draft') }),
@@ -115,6 +122,8 @@ export const officeNoteSchema = z.discriminatedUnion('status', [
     englishNote: z.string(),
     fields: noteFieldsSchema,
     concerns: suggestedConcernSchema.pick({ type: true, summary: true, englishText: true }).array(),
+    /** True until somebody in the office marks the concerns as seen. */
+    hasNewConcerns: z.boolean(),
     /** What was heard in the recording. */
     transcript: z.string(),
     /** The caregiver's own words, if they changed them afterwards. */

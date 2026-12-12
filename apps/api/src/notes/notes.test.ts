@@ -367,7 +367,8 @@ describe('saving a note for the office', () => {
     const id = await readyNote();
     expect((await nina.visit(visitId)).note).toEqual({ status: 'draft' });
     expect(await statusOf(nina.noteRecording(id))).toBe(404);
-    expect(JSON.stringify(await nina.reviewQueue())).not.toContain('left leg');
+    const { concerns } = await nina.reviewQueue();
+    expect(concerns.map((visit) => visit.id)).not.toContain(visitId);
   });
 
   it('gives the office the note, the worry, the history and the recording', async () => {

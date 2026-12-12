@@ -28,24 +28,11 @@ export function NoteSection({ note, caregiver, timeZone }: NoteSectionProps) {
 
 function Note({ note, timeZone }: { note: ConfirmedNote; timeZone: string }) {
   const now = useNow();
-  const { id, language, englishNote, concerns, transcript, changedNote, confirmedBy } = note;
-  const name = firstName(confirmedBy);
-  const worries = concerns.map(({ englishText }) => englishText);
   return (
     <>
-      <p className="text-[17px] leading-[1.6] whitespace-pre-line">
-        {cutNote(englishNote, worries).map(({ text, isWorry }, i) =>
-          isWorry ? (
-            <mark key={i} className="bg-worry text-ink">
-              {text}
-            </mark>
-          ) : (
-            <span key={i}>{text}</span>
-          ),
-        )}
-      </p>
+      <EnglishNote note={note} className="text-[17px]" />
       <p className="mt-2 mb-4 text-soft">
-        Saved by {confirmedBy}, {whenSaved(timeZone, note.confirmedAt, now)}
+        Saved by {note.confirmedBy}, {whenSaved(timeZone, note.confirmedAt, now)}
       </p>
       <dl>
         {noteFacts(note).map((fact) => (
@@ -54,6 +41,35 @@ function Note({ note, timeZone }: { note: ConfirmedNote; timeZone: string }) {
           </Fact>
         ))}
       </dl>
+      <OriginalNote note={note} />
+    </>
+  );
+}
+
+/** The note in English, with what is worrying marked. */
+export function EnglishNote({ note, className }: { note: ConfirmedNote; className: string }) {
+  const worries = note.concerns.map(({ englishText }) => englishText);
+  return (
+    <p className={`leading-[1.6] whitespace-pre-line ${className}`}>
+      {cutNote(note.englishNote, worries).map(({ text, isWorry }, i) =>
+        isWorry ? (
+          <mark key={i} className="bg-worry text-ink">
+            {text}
+          </mark>
+        ) : (
+          <span key={i}>{text}</span>
+        ),
+      )}
+    </p>
+  );
+}
+
+/** What the caregiver really said: the words, to open, and the recording. */
+export function OriginalNote({ note }: { note: ConfirmedNote }) {
+  const { id, language, transcript, changedNote } = note;
+  const name = firstName(note.confirmedBy);
+  return (
+    <>
       <details className="group border-t border-hair">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 font-medium [&::-webkit-details-marker]:hidden">
           What {name} said{language === 'en-US' ? '' : `, in ${languageNames[language]}`}

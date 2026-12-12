@@ -12,6 +12,7 @@ const note: ConfirmedNote = {
     { type: 'eating_less', summary: 'half of lunch left', englishText: null },
     { type: 'pain', summary: 'Knee pain', englishText: 'Their knee hurts.' },
   ],
+  hasNewConcerns: true,
   transcript: '…',
   changedNote: null,
   hasRecording: true,
@@ -22,7 +23,7 @@ const note: ConfirmedNote = {
 describe('a note in the visit panel', () => {
   it('shows every worry first, then only what was mentioned', () => {
     expect(noteFacts(note)).toEqual([
-      { name: 'Flagged', value: 'Half of lunch left, Knee pain' },
+      { name: 'Flagged', value: 'Half of lunch left, knee pain' },
       { name: 'Meals', value: 'Half of lunch' },
       { name: 'Pain', value: 'Knee pain' },
     ]);

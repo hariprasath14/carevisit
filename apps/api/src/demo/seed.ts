@@ -212,7 +212,7 @@ export async function seedDemo(db: Db, options: DemoOptions, reset = false): Pro
         }
 
         if (visit.note) {
-          const { at: confirmedAt, concern, ...note } = visit.note;
+          const { at: confirmedAt, concerns = [], ...note } = visit.note;
           const noteId = demoId(8, i + 1);
           await tx.careNote.create({
             data: {
@@ -224,8 +224,8 @@ export async function seedDemo(db: Db, options: DemoOptions, reset = false): Pro
               fields: note.fields,
               englishNote: note.english,
               localNote: note.local,
-              changeInCondition: Boolean(concern),
-              suggestedConcerns: concern ? [concern] : [],
+              changeInCondition: concerns.length > 0,
+              suggestedConcerns: concerns,
               model: 'demo',
               progress: 'ready',
               status: 'confirmed',
@@ -234,21 +234,18 @@ export async function seedDemo(db: Db, options: DemoOptions, reset = false): Pro
               createdAt: at(confirmedAt - 1),
             },
           });
-          if (concern) {
-            const { type, summary, quote, englishText } = concern;
-            await tx.concern.create({
-              data: {
-                agencyId,
-                visitId,
-                noteId,
-                type,
-                summary,
-                quote,
-                englishText,
-                createdAt: at(confirmedAt),
-              },
-            });
-          }
+          await tx.concern.createMany({
+            data: concerns.map(({ type, summary, quote, englishText }) => ({
+              agencyId,
+              visitId,
+              noteId,
+              type,
+              summary,
+              quote,
+              englishText,
+              createdAt: at(confirmedAt),
+            })),
+          });
         }
       }
     },

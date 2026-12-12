@@ -79,7 +79,7 @@ Step numbers refer to the [development plan](#4-development-plan).
 | Sign in | Opens the whole agency's data | 3 |
 | Live board | Map and timeline of the day's visits, with fresh data every 10 seconds | 7 |
 | Exceptions queue | Wrong location, late, weak GPS or missing check-out; approve or correct with a reason | 8 |
-| Concerns feed | Pain, falls, confusion or eating less, with an acknowledge button | 11 |
+| Concerns from notes | Pain, falls, confusion or eating less, with "Mark as seen" and a next step | 11 |
 | Visit detail | Six EVV data points, tasks, note, audio and edit history | 12 |
 | EVV export | Visit records as CSV or JSON | 12 |
 | Weekly timesheets | Hours worked per caregiver | 12 |
@@ -171,7 +171,7 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | 8. Exceptions and audit (built 12 December 2026) | Approve or correct with a reason, full history | Every change shows who, what and why |
 | 9. Voice note (built 12 December 2026) | Record, upload, queue, transcribe, English note | A recording becomes a draft note |
 | 10. Review and confirm (built 12 December 2026) | Note in the caregiver's language, English version, original transcript, editing | Nothing is final until the caregiver confirms |
-| 11. Concerns feed | Flagged changes, acknowledge button | "Pain in the leg" appears for the office |
+| 11. Concerns from notes (built 13 December 2026) | Flagged changes on Needs review, "Mark as seen" with a next step | "Pain in the leg" appears for the office |
 | 12. Visit detail and exports | Six EVV data points, CSV/JSON, timesheets | The export matches the visit |
 | 13. Dev deployment | Lightsail, Supabase, S3, Netlify, domain | The full flow works online |
 | 14. Portfolio finish | APK link, README, architecture diagram, demo video | Anyone can open and try it |
@@ -203,6 +203,9 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | Open exception during a visit | Stays `in_progress` with a warning badge; becomes `exception` at check-out |
 | Resolving an exception | Recomputes the status instead of always setting `done` |
 | Concerns | Get their own table, for IDs and acknowledgement |
+| Where the office sees concerns | A second list on Needs review, loaded with the check-in problems. One row for each note, and "Mark as seen" settles all its concerns |
+| Next step for a concern | Optional. It is kept in the visit history and cannot be changed later |
+| Concerns and visit status | A concern does not change the status, which is only about times and place |
 | Reviewing a visit | One decision settles every problem of a visit, with a reason. It is refused if something new happened since the office opened the visit |
 | Correcting a visit | The approval also accepts corrected times. What the phone recorded never changes, and the history shows both times |
 | Check-out after the office closed a visit | Refused, so a late tap cannot change the time the office saved |

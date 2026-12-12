@@ -12,6 +12,7 @@ import type { SignedInUser } from '../auth/users';
 import type { Db } from '../db';
 import type { Prisma } from '../generated/prisma/client';
 import { HttpError } from '../http-error';
+import { CONCERNS_SEEN } from '../notes/concerns';
 import { getVisit, toVisitDetail, visitDetails } from './detail';
 import { openProblems, summaryDetails, visitsFor } from './list';
 import { lockVisit } from './lock';
@@ -24,12 +25,23 @@ const APPROVED = 'approved';
 const missingSince = (scheduledEnd: Date) =>
   new Date(scheduledEnd.getTime() + CHECK_OUT_MISSING_AFTER_MIN * MINUTE);
 
-/** Every visit the office still has to look at, on any day. The oldest comes first. */
+/** Everything the office still has to look at, on any day: visits with a problem, and new concerns. */
 export async function listToReview(
   db: Db,
   user: SignedInUser,
   now = new Date(),
 ): Promise<ReviewQueue> {
+  const newConcern = { status: 'open' as const };
+  const concerns = await db.visit.findMany({
+    where: { ...visitsFor(user), concerns: { some: newConcern } },
+    include: {
+      ...visitDetails,
+      concerns: { where: newConcern, orderBy: { createdAt: 'desc' }, take: 1 },
+    },
+  });
+  const since = ({ concerns: [newest] }: (typeof concerns)[number]) =>
+    newest?.createdAt.getTime() ?? 0;
+
   const visits = await db.visit.findMany({
     where: {
       ...visitsFor(user),
@@ -46,7 +58,12 @@ export async function listToReview(
     orderBy: [{ scheduledStart: 'asc' }, { id: 'asc' }],
     include: visitDetails,
   });
-  return { visits: visits.map((visit) => toVisitDetail(visit, now)) };
+  return {
+    visits: visits.map((visit) => toVisitDetail(visit, now)),
+    concerns: concerns
+      .sort((a, b) => since(b) - since(a))
+      .map((visit) => toVisitDetail(visit, now)),
+  };
 }
 
 /**
@@ -179,7 +196,12 @@ export async function getHistory(
   });
   if (!visit) throw new HttpError(404, 'This visit was not found');
   const changes = await db.auditLog.findMany({
-    where: { agencyId: user.agencyId, entity: 'visit', entityId: visitId, action: APPROVED },
+    where: {
+      agencyId: user.agencyId,
+      entity: 'visit',
+      entityId: visitId,
+      action: { in: [APPROVED, CONCERNS_SEEN] },
+    },
     include: { actor: true },
   });
   const entries = [
@@ -194,13 +216,12 @@ export async function getHistory(
         ? [{ type: 'note', at: confirmedAt.toISOString(), by: confirmedBy.name }]
         : [],
     ),
-    ...changes.map(({ createdAt, actor, reason, before, after }) => ({
-      type: APPROVED,
+    // The shape of what was saved is checked below.
+    ...changes.map(({ action, createdAt, actor, reason, before, after }) => ({
+      type: action,
       at: createdAt.toISOString(),
       by: actor?.name ?? 'The office',
-      reason: reason ?? '',
-      before,
-      after,
+      ...(action === CONCERNS_SEEN ? (after as object) : { reason: reason ?? '', before, after }),
     })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   return visitHistorySchema.parse({ entries });

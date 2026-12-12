@@ -19,7 +19,8 @@ import {
 } from '../lib/board';
 import { say } from '../lib/message';
 import { useOpenVisit } from '../lib/open-visit';
-import { historyText } from '../lib/review';
+import { concernsText } from '../lib/note';
+import { concernKey, historyText } from '../lib/review';
 import { useNow } from '../lib/use-now';
 import { Button } from './Button';
 import { FrontDoor } from './FrontDoor';
@@ -101,7 +102,7 @@ export function VisitPanel({ timeZone }: { timeZone: string }) {
 }
 
 function Contents({ visit, timeZone }: { visit: VisitDetail; timeZone: string }) {
-  const { client, caregiver, checkedInAt, checkedOutAt, problems, status } = visit;
+  const { client, caregiver, checkedInAt, checkedOutAt, problems, status, note } = visit;
   const now = useNow();
   const navigate = useNavigate();
   const time = (value: string) => timeIn(timeZone, new Date(value));
@@ -123,6 +124,17 @@ function Contents({ visit, timeZone }: { visit: VisitDetail; timeZone: string })
           <div className="mt-4 flex items-center justify-between gap-3.5 rounded-2xl bg-review-fill py-3 pr-3.5 pl-[18px] font-medium text-review">
             <span>{problems.map((type) => problemName(type, visit)).join(', ')}</span>
             <Button look="dark" onClick={() => void navigate(`/review?item=${visit.id}`)}>
+              Review
+            </Button>
+          </div>
+        ) : null}
+        {note?.status === 'confirmed' && note.hasNewConcerns ? (
+          <div className="mt-4 flex items-center justify-between gap-3.5 rounded-2xl bg-review-fill py-3 pr-3.5 pl-[18px] font-medium text-review">
+            <span>{concernsText(note.concerns.map(({ summary }) => summary))}</span>
+            <Button
+              look="dark"
+              onClick={() => void navigate(`/review?item=${concernKey(visit.id)}`)}
+            >
               Review
             </Button>
           </div>
@@ -191,9 +203,7 @@ function Contents({ visit, timeZone }: { visit: VisitDetail; timeZone: string })
             </ul>
           </>
         ) : null}
-        {visit.note ? (
-          <NoteSection note={visit.note} caregiver={caregiver.name} timeZone={timeZone} />
-        ) : null}
+        {note ? <NoteSection note={note} caregiver={caregiver.name} timeZone={timeZone} /> : null}
         {checkedInAt ? <History visit={visit} timeZone={timeZone} /> : null}
       </div>
     </>
@@ -202,10 +212,12 @@ function Contents({ visit, timeZone }: { visit: VisitDetail; timeZone: string })
 
 /** What the phone recorded, and every change the office made since. */
 function History({ visit, timeZone }: { visit: VisitDetail; timeZone: string }) {
+  const { id, checkedOutAt, problems, note } = visit;
+  const isNewConcern = note?.status === 'confirmed' && note.hasNewConcerns;
   // Asked for again when the visit changes.
   const history = useQuery({
-    queryKey: ['history', visit.id, visit.checkedOutAt, visit.problems, visit.note?.status],
-    queryFn: ({ signal }) => api.visitHistory(visit.id, signal),
+    queryKey: ['history', id, checkedOutAt, problems, note?.status, isNewConcern],
+    queryFn: ({ signal }) => api.visitHistory(id, signal),
   });
   if (!history.data) return null;
   const dayOf = (value: string) => todayIn(timeZone, new Date(value));

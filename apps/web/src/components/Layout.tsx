@@ -1,5 +1,6 @@
 import type { CurrentUser } from '@carevisit/shared';
 import { NavLink, Outlet } from 'react-router';
+import { toReviewCount } from '../lib/review';
 import { useReviewQueue } from '../lib/review-queue';
 import { signOut } from '../lib/session';
 import { Icon, type IconName } from './Icon';
@@ -15,7 +16,8 @@ const links: { to: string; label: string; icon: IconName }[] = [
 ];
 
 export function Layout({ user }: { user: CurrentUser }) {
-  const toReview = useReviewQueue().data?.visits.length ?? 0;
+  const queue = useReviewQueue().data;
+  const toReview = queue ? toReviewCount(queue) : 0;
   return (
     <div className="grid h-dvh grid-cols-[76px_minmax(0,1fr)] lg:grid-cols-[216px_minmax(0,1fr)]">
       <nav

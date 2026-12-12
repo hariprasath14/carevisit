@@ -50,6 +50,7 @@ function toOfficeNote(note: DetailRow['notes'][number] | undefined): OfficeNote 
       summary,
       englishText,
     })),
+    hasNewConcerns: note.concerns.some(({ status }) => status === 'open'),
     transcript,
     changedNote: note.changedNote,
     hasRecording: note.audioKey !== null,

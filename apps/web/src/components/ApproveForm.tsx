@@ -17,6 +17,7 @@ import { quickReasons } from '../lib/review';
 import { reviewKey } from '../lib/review-queue';
 import { Button } from './Button';
 import { TextArea, TextField } from './Field';
+import { QuickAnswers } from './QuickAnswers';
 
 const timeProblems = {
   future: 'A time can’t be later than now.',
@@ -63,7 +64,7 @@ export function ApproveForm({ visit, problem, timeZone, onApproved }: ApproveFor
       await client.cancelQueries({ queryKey: reviewKey });
       client.setQueryData<ReviewQueue>(
         reviewKey,
-        (old) => old && { visits: old.visits.filter(({ id }) => id !== saved.id) },
+        (old) => old && { ...old, visits: old.visits.filter(({ id }) => id !== saved.id) },
       );
       client.setQueryData(['visit', saved.id], saved);
       void client.invalidateQueries();
@@ -169,21 +170,7 @@ export function ApproveForm({ visit, problem, timeZone, onApproved }: ApproveFor
           setReason(event.target.value);
         }}
       >
-        <div className="my-3 flex flex-wrap gap-2">
-          {quickReasons(problem, visit).map((text) => (
-            <button
-              key={text}
-              type="button"
-              aria-pressed={reason === text}
-              onClick={() => {
-                setReason(text);
-              }}
-              className="min-h-[38px] cursor-pointer rounded-full border-[1.5px] border-line px-3.5 text-sm font-medium hover:border-ink aria-pressed:border-ink aria-pressed:bg-fill"
-            >
-              {text}
-            </button>
-          ))}
-        </div>
+        <QuickAnswers answers={quickReasons(problem, visit)} value={reason} onChoose={setReason} />
       </TextArea>
       {problemText ? (
         <p role="alert" className="mt-3 font-medium text-alert">

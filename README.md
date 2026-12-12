@@ -4,7 +4,7 @@ A home care aide checks in at the client's door by GPS, speaks the visit note in
 
 This is a portfolio project. All people, addresses and visits are made up.
 
-**Status:** the base setup, database, sign-in, today's visits, check-in and check-out, the office board, reviewing problems, and voice notes that the caregiver checks and saves are done. The list of concerns for the office comes next.
+**Status:** the base setup, database, sign-in, today's visits, check-in and check-out, the office board, reviewing problems, voice notes that the caregiver checks and saves, and the list of concerns for the office are done. The visit list and the exports come next.
 
 ## What is inside
 
@@ -71,6 +71,7 @@ The dashboard's **Today** page shows every caregiver's day as a timeline or on a
 - The office sees what happened on a map or against the planned times, then approves the visit or corrects its times. A reason is always needed.
 - Each visit keeps its history: who changed what, when and why, with the old and new times. History rows cannot be changed or deleted, and the phone's own record stays as it was.
 - If something new happens while someone is looking at a visit, the approval is refused and they are asked to look again.
+- Below the problems are the concerns from saved notes, such as pain or eating less. The office marks them as seen and can add a next step, which stays in the visit history.
 
 ### Photos
 

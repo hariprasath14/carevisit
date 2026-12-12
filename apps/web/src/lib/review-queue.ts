@@ -4,7 +4,7 @@ import { REFRESH_MS } from './board';
 
 export const reviewKey = ['review'];
 
-/** The visits the office still has to look at. The menu and the review page share it. */
+/** The problems and concerns the office still has to look at. The menu and the review page share it. */
 export const useReviewQueue = () =>
   useQuery({
     queryKey: reviewKey,
