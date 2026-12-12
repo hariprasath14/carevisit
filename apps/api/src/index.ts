@@ -1,17 +1,16 @@
 import { pino } from 'pino';
 import { createApp } from './app';
-import { checkHealth, createPool } from './db';
+import { checkHealth, createDb } from './db';
 import { loadEnv } from './env';
 
 const env = loadEnv();
 const logger = pino();
-const pool = createPool(env.DATABASE_URL);
-pool.on('error', (error) => logger.error({ err: error }, 'Database connection lost'));
+const db = createDb(env.DATABASE_URL);
 
 const app = createApp({
   logger,
   webOrigins: env.WEB_ORIGINS,
-  checkHealth: () => checkHealth(pool),
+  checkHealth: () => checkHealth(db),
 });
 
 const server = app.listen(env.API_PORT, (error) => {
@@ -24,7 +23,7 @@ const server = app.listen(env.API_PORT, (error) => {
 
 function stop() {
   server.close(() => {
-    void pool.end().then(() => process.exit(0));
+    void db.$disconnect().then(() => process.exit(0));
   });
 }
 process.on('SIGINT', stop);

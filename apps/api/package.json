@@ -7,16 +7,22 @@
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "postinstall": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "tsx src/demo/run.ts",
+    "db:reset": "prisma migrate deploy && tsx src/demo/run.ts --reset"
   },
   "dependencies": {
     "@carevisit/shared": "workspace:*",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "cors": "^2.8.6",
     "express": "^5.3.0",
     "helmet": "^9.0.0",
-    "pg": "^8.23.1",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
+    "prisma": "7.10.1",
     "tsx": "^4.23.15",
     "zod": "catalog:"
   },
@@ -24,7 +30,6 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "catalog:",
-    "@types/pg": "^8.23.1",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

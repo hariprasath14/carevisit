@@ -16,6 +16,22 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      db:
+        image: postgis/postgis:16-3.5
+        env:
+          POSTGRES_USER: carevisit
+          POSTGRES_PASSWORD: carevisit_ci
+          POSTGRES_DB: carevisit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U carevisit -d carevisit_test"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql://carevisit:carevisit_ci@localhost:5432/carevisit_test
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

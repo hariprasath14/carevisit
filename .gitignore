@@ -29,3 +29,6 @@ carevisit-design.html
 .claude/settings.local.json
 .DS_Store
 Thumbs.db
+
+# Generated database client
+apps/api/src/generated/
