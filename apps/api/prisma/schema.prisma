@@ -1,0 +1,319 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Every table has agency_id. Links between tables include it too, so the database
+// itself refuses to connect records from two different agencies.
+
+enum Role {
+  caregiver
+  coordinator
+}
+
+enum ServiceType {
+  personal_care
+  companion_care
+  meal_help
+}
+
+enum VisitStatus {
+  scheduled
+  in_progress
+  late
+  missed
+  done
+  exception
+}
+
+enum VisitEventType {
+  check_in
+  check_out
+}
+
+enum ReasonCode {
+  client_elsewhere
+  gps_wrong
+  address_wrong
+  transport_delay
+  previous_visit_ran_over
+  other
+}
+
+enum ExceptionType {
+  outside_fence
+  late_check_in
+  weak_gps
+  missing_check_out
+}
+
+enum ExceptionStatus {
+  open
+  resolved
+}
+
+enum NoteStatus {
+  draft
+  confirmed
+}
+
+enum ConcernType {
+  pain
+  fall
+  confusion
+  eating_less
+  other
+}
+
+enum ConcernStatus {
+  open
+  acknowledged
+}
+
+model Agency {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String
+  /// IANA name, such as Asia/Kolkata. Used only for display.
+  timeZone  String   @map("time_zone")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  users      User[]
+  clients    Client[]
+  caregivers Caregiver[]
+  visits     Visit[]
+  auditLogs  AuditLog[]
+
+  @@map("agencies")
+}
+
+model User {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  agencyId     String   @map("agency_id") @db.Uuid
+  /// Always saved in lower case.
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  role         Role
+  caregiverId  String?  @map("caregiver_id") @db.Uuid
+  /// Language of the phone app: en, ta or hi.
+  appLanguage  String   @default("en") @map("app_language")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  agency               Agency           @relation(fields: [agencyId], references: [id], onDelete: Restrict)
+  caregiver            Caregiver?       @relation(fields: [agencyId, caregiverId], references: [agencyId, id], onDelete: Restrict)
+  resolvedExceptions   VisitException[]
+  confirmedNotes       CareNote[]
+  acknowledgedConcerns Concern[]
+  auditLogs            AuditLog[]
+
+  @@unique([agencyId, id])
+  @@unique([agencyId, caregiverId])
+  @@map("users")
+}
+
+model Client {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  agencyId     String        @map("agency_id") @db.Uuid
+  name         String
+  address      String
+  lat          Float
+  lng          Float
+  fenceRadiusM Int           @default(150) @map("fence_radius_m")
+  serviceTypes ServiceType[] @map("service_types")
+  /// List of { key, label }.
+  careTasks    Json          @map("care_tasks")
+  /// Shown to the caregiver before the visit.
+  goodToKnow   String?       @map("good_to_know")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  agency Agency  @relation(fields: [agencyId], references: [id], onDelete: Restrict)
+  visits Visit[]
+
+  @@unique([agencyId, id])
+  @@map("clients")
+}
+
+model Caregiver {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  agencyId          String   @map("agency_id") @db.Uuid
+  name              String
+  phone             String
+  /// Language spoken in voice notes, such as ta-IN. Separate from the app language.
+  preferredLanguage String   @map("preferred_language")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  agency Agency  @relation(fields: [agencyId], references: [id], onDelete: Restrict)
+  user   User?
+  visits Visit[]
+
+  @@unique([agencyId, id])
+  @@map("caregivers")
+}
+
+model Visit {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  agencyId       String      @map("agency_id") @db.Uuid
+  clientId       String      @map("client_id") @db.Uuid
+  caregiverId    String      @map("caregiver_id") @db.Uuid
+  serviceType    ServiceType @map("service_type")
+  scheduledStart DateTime    @map("scheduled_start") @db.Timestamptz(3)
+  scheduledEnd   DateTime    @map("scheduled_end") @db.Timestamptz(3)
+  status         VisitStatus @default(scheduled)
+  checkedInAt    DateTime?   @map("checked_in_at") @db.Timestamptz(3)
+  checkedOutAt   DateTime?   @map("checked_out_at") @db.Timestamptz(3)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  agency     Agency           @relation(fields: [agencyId], references: [id], onDelete: Restrict)
+  client     Client           @relation(fields: [agencyId, clientId], references: [agencyId, id], onDelete: Restrict)
+  caregiver  Caregiver        @relation(fields: [agencyId, caregiverId], references: [agencyId, id], onDelete: Restrict)
+  events     VisitEvent[]
+  tasks      VisitTask[]
+  exceptions VisitException[]
+  notes      CareNote[]
+  concerns   Concern[]
+
+  @@unique([agencyId, id])
+  @@index([agencyId, scheduledStart])
+  @@index([agencyId, caregiverId, scheduledStart])
+  @@index([agencyId, clientId])
+  @@index([status, scheduledStart])
+  @@map("visits")
+}
+
+model VisitEvent {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  agencyId      String         @map("agency_id") @db.Uuid
+  visitId       String         @map("visit_id") @db.Uuid
+  type          VisitEventType
+  lat           Float
+  lng           Float
+  accuracyM     Float          @map("accuracy_m")
+  distanceM     Float          @map("distance_m")
+  insideFence   Boolean        @map("inside_fence")
+  deviceTime    DateTime       @map("device_time") @db.Timestamptz(3)
+  serverTime    DateTime       @default(now()) @map("server_time") @db.Timestamptz(3)
+  reasonCode    ReasonCode?    @map("reason_code")
+  reasonComment String?        @map("reason_comment")
+
+  visit Visit @relation(fields: [agencyId, visitId], references: [agencyId, id], onDelete: Restrict)
+
+  @@unique([visitId, type])
+  @@index([agencyId, visitId])
+  @@map("visit_events")
+}
+
+model VisitTask {
+  id       String    @id @default(uuid(7)) @db.Uuid
+  agencyId String    @map("agency_id") @db.Uuid
+  visitId  String    @map("visit_id") @db.Uuid
+  taskKey  String    @map("task_key")
+  label    String
+  position Int
+  done     Boolean   @default(false)
+  doneAt   DateTime? @map("done_at") @db.Timestamptz(3)
+
+  visit Visit @relation(fields: [agencyId, visitId], references: [agencyId, id], onDelete: Restrict)
+
+  @@unique([visitId, taskKey])
+  @@index([agencyId, visitId])
+  @@map("visit_tasks")
+}
+
+model VisitException {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  agencyId       String          @map("agency_id") @db.Uuid
+  visitId        String          @map("visit_id") @db.Uuid
+  type           ExceptionType
+  status         ExceptionStatus @default(open)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  resolvedById   String?         @map("resolved_by") @db.Uuid
+  resolvedAt     DateTime?       @map("resolved_at") @db.Timestamptz(3)
+  resolutionNote String?         @map("resolution_note")
+
+  visit      Visit @relation(fields: [agencyId, visitId], references: [agencyId, id], onDelete: Restrict)
+  resolvedBy User? @relation(fields: [agencyId, resolvedById], references: [agencyId, id], onDelete: Restrict)
+
+  @@index([agencyId, status, createdAt])
+  @@index([agencyId, visitId])
+  @@map("exceptions")
+}
+
+model CareNote {
+  id                String     @id @default(uuid(7)) @db.Uuid
+  agencyId          String     @map("agency_id") @db.Uuid
+  visitId           String     @map("visit_id") @db.Uuid
+  /// Where the recording is stored. Empty for demo notes, which have no recording.
+  audioKey          String?    @map("audio_key")
+  language          String
+  transcript        String?
+  fields            Json?
+  englishNote       String?    @map("english_note")
+  /// The same note in the caregiver's own language.
+  localNote         String?    @map("local_note")
+  changeInCondition Boolean    @default(false) @map("change_in_condition")
+  model             String?
+  status            NoteStatus @default(draft)
+  confirmedById     String?    @map("confirmed_by") @db.Uuid
+  confirmedAt       DateTime?  @map("confirmed_at") @db.Timestamptz(3)
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  visit       Visit     @relation(fields: [agencyId, visitId], references: [agencyId, id], onDelete: Restrict)
+  confirmedBy User?     @relation(fields: [agencyId, confirmedById], references: [agencyId, id], onDelete: Restrict)
+  concerns    Concern[]
+
+  @@unique([agencyId, id])
+  @@index([agencyId, visitId])
+  @@map("care_notes")
+}
+
+model Concern {
+  id               String        @id @default(uuid(7)) @db.Uuid
+  agencyId         String        @map("agency_id") @db.Uuid
+  visitId          String        @map("visit_id") @db.Uuid
+  noteId           String        @map("note_id") @db.Uuid
+  type             ConcernType
+  /// Short English title, such as "Pain in the left leg".
+  summary          String
+  /// The caregiver's own words.
+  quote            String
+  status           ConcernStatus @default(open)
+  acknowledgedById String?       @map("acknowledged_by") @db.Uuid
+  acknowledgedAt   DateTime?     @map("acknowledged_at") @db.Timestamptz(3)
+  followUp         String?       @map("follow_up")
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  visit          Visit    @relation(fields: [agencyId, visitId], references: [agencyId, id], onDelete: Restrict)
+  note           CareNote @relation(fields: [agencyId, noteId], references: [agencyId, id], onDelete: Restrict)
+  acknowledgedBy User?    @relation(fields: [agencyId, acknowledgedById], references: [agencyId, id], onDelete: Restrict)
+
+  @@index([agencyId, status, createdAt])
+  @@index([agencyId, visitId])
+  @@map("concerns")
+}
+
+/// Rows can be added but never changed or deleted. A database trigger enforces this.
+model AuditLog {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  agencyId  String   @map("agency_id") @db.Uuid
+  entity    String
+  entityId  String   @map("entity_id") @db.Uuid
+  action    String
+  before    Json?
+  after     Json?
+  /// Empty when the system made the change.
+  actorId   String?  @map("actor_id") @db.Uuid
+  reason    String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  agency Agency @relation(fields: [agencyId], references: [id], onDelete: Restrict)
+  actor  User?  @relation(fields: [agencyId, actorId], references: [agencyId, id], onDelete: Restrict)
+
+  @@index([agencyId, entity, entityId, createdAt])
+  @@map("audit_log")
+}

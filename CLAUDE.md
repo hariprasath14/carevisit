@@ -26,14 +26,16 @@ Other files to read when they matter:
 - **Database:** Postgres 16 with PostGIS, run locally with Docker Compose (`postgis/postgis` image). JSONB for structured note fields.
 - **Voice and AI:** speech to text through `TRANSCRIBE_PROVIDER=fake|groq|aws`; the English note through a swappable provider (fake or Groq). Both sit behind interfaces, so local work needs no keys.
 - **Online (step 13):** one AWS Lightsail server for the API and worker, Supabase Postgres, S3 for audio, Netlify for the dashboard, GitHub Actions, EAS Android build.
-- Prisma, Socket.IO, pg-boss, Leaflet, Expo Location and expo-audio are added in the step that first uses them.
+- Prisma 7 is in use (stay on 7; version 8 is not stable yet). Its client is generated into `apps/api/src/generated` on install.
+- Socket.IO, pg-boss, Leaflet, Expo Location and expo-audio are added in the step that first uses them.
 
 ## Commands (keep this section up to date)
 - `pnpm install`
 - `pnpm db:up` / `pnpm db:down`: start and stop Postgres + PostGIS in Docker. Data is kept.
 - `pnpm dev:api` (port 4000), `pnpm dev:web` (port 5173), `pnpm dev:mobile` (port 8081)
 - `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format`
-- Coming in step 2: `pnpm db:migrate` / `pnpm db:seed` / `pnpm db:reset`
+- `pnpm db:migrate` (new tables, keeps data), `pnpm db:seed` (demo data, only when empty), `pnpm db:reset` (removes all data and fills it again)
+- New migration: change `apps/api/prisma/schema.prisma`, then run `pnpm --filter @carevisit/api exec prisma migrate dev --create-only` and read the SQL before applying it. The first migration also holds hand-written checks that `schema.prisma` cannot show.
 
 ## Rules
 - **The server decides.** The fence check, lateness and visit status are computed on the server. Never trust a verdict sent by the phone. The phone sends raw lat, lng, GPS accuracy and device time only.

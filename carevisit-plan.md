@@ -161,7 +161,7 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 |---|---|---|
 | Design (before step 1) | Style, user flows, phone and web layouts, clickable mockup | The mockup is approved |
 | 1. Base setup (built 12 December 2026) | Monorepo, Docker, environment settings, linting, tests, CI | All three apps start locally |
-| 2. Database | All tables, PostGIS, demo data | One command resets and fills the database |
+| 2. Database (built 12 December 2026) | All tables, PostGIS, demo data | One command resets and fills the database |
 | 3. Login, roles and app language | Caregiver and coordinator sign-in; English, Tamil and Hindi on the phone | Each role sees only its own data, and the phone app switches language |
 | 4. Today's visits | Visit list and care task checklist | A ticked task is saved |
 | 5. Check-in and check-out | GPS, fence check, reasons for outside or late | A phone checks in at a real location |

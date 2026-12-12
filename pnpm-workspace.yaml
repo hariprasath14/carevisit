@@ -16,6 +16,8 @@ catalog:
 # Packages allowed to run a script when they are installed.
 allowBuilds:
   esbuild: true
+  '@prisma/engines': true
+  prisma: true
 
 # Keep this on the same version as React Native.
 overrides:

@@ -4,7 +4,7 @@ A home care aide checks in at the client's door by GPS, speaks the visit note in
 
 This is a portfolio project. All people, addresses and visits are made up.
 
-**Status:** the base setup is done. The apps start and connect to each other; visits come next.
+**Status:** the base setup and the database are done. Sign-in comes next.
 
 ## What is inside
 
@@ -24,7 +24,8 @@ You need Node 24, pnpm and Docker Desktop (running). For a real phone, also inst
 2. Install the packages: `pnpm install`
 3. Copy `.env.example` to `.env`
 4. Start the database: `pnpm db:up`
-5. Start each app in its own terminal:
+5. Create the tables and add the demo data: `pnpm db:reset`
+6. Start each app in its own terminal:
 
 | Command           | Opens                                                     |
 | ----------------- | --------------------------------------------------------- |
@@ -36,6 +37,20 @@ The Today page in both apps shows whether the API and database are connected.
 
 **Phone can't connect?** The phone and computer must be on the same Wi-Fi, and Windows Firewall must allow Node on ports 4000 and 8081.
 
+## Demo data
+
+`pnpm db:reset` empties your local database and fills it with one made-up agency, Sunrise Home Care: 2 office staff, 8 caregivers, 20 clients and 40 visits across today and tomorrow. Visit times are set around the moment you run it, so run it again whenever you want a fresh day. Run it in the daytime: close to midnight, some of today's visits fall on the day before or after.
+
+The demo accounts are for the sign-in step, which comes next. They all use the `DEMO_PASSWORD` from your `.env`, for example `priya.raman@example.com` (caregiver) and `nina.brooks@example.com` (office).
+
+To film a real check-in, set `DEMO_HOME_LAT` and `DEMO_HOME_LNG` in `.env` to a public place near you and reset again. Three clients are within about 300 metres of that point.
+
+| Command           | What it does                                       |
+| ----------------- | -------------------------------------------------- |
+| `pnpm db:migrate` | Adds any new tables and keeps your data            |
+| `pnpm db:seed`    | Adds the demo data, only if the database is empty  |
+| `pnpm db:reset`   | Adds new tables, removes all data and starts again |
+
 ## Checks
 
-`pnpm lint`, `pnpm typecheck` and `pnpm test`. GitHub Actions runs the same checks on every push to `main` and every pull request.
+`pnpm lint`, `pnpm typecheck` and `pnpm test`. The tests need the database running and use their own copy, `carevisit_test`, so your demo data is safe. GitHub Actions runs the same checks on every push to `main` and every pull request.
