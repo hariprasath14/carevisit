@@ -63,6 +63,20 @@ enum NoteStatus {
   confirmed
 }
 
+/// How far the server is with turning a recording into a note.
+enum NoteProgress {
+  waiting
+  working
+  ready
+  failed
+}
+
+/// Why a recording did not become a note.
+enum NoteProblem {
+  no_speech
+  service
+}
+
 enum ConcernType {
   pain
   fall
@@ -247,29 +261,35 @@ model VisitException {
 }
 
 model CareNote {
-  id                String     @id @default(uuid(7)) @db.Uuid
-  agencyId          String     @map("agency_id") @db.Uuid
-  visitId           String     @map("visit_id") @db.Uuid
+  id                String       @id @default(uuid(7)) @db.Uuid
+  agencyId          String       @map("agency_id") @db.Uuid
+  visitId           String       @map("visit_id") @db.Uuid
   /// Where the recording is stored. Empty for demo notes, which have no recording.
-  audioKey          String?    @map("audio_key")
+  audioKey          String?      @map("audio_key")
   language          String
   transcript        String?
   fields            Json?
-  englishNote       String?    @map("english_note")
+  englishNote       String?      @map("english_note")
   /// The same note in the caregiver's own language.
-  localNote         String?    @map("local_note")
-  changeInCondition Boolean    @default(false) @map("change_in_condition")
+  localNote         String?      @map("local_note")
+  changeInCondition Boolean      @default(false) @map("change_in_condition")
+  progress          NoteProgress @default(waiting)
+  problem           NoteProblem?
+  /// Worries the AI found. They become concerns only when the caregiver confirms the note.
+  suggestedConcerns Json?        @map("suggested_concerns")
   model             String?
-  status            NoteStatus @default(draft)
-  confirmedById     String?    @map("confirmed_by") @db.Uuid
-  confirmedAt       DateTime?  @map("confirmed_at") @db.Timestamptz(3)
-  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  status            NoteStatus   @default(draft)
+  confirmedById     String?      @map("confirmed_by") @db.Uuid
+  confirmedAt       DateTime?    @map("confirmed_at") @db.Timestamptz(3)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
 
   visit       Visit     @relation(fields: [agencyId, visitId], references: [agencyId, id], onDelete: Restrict)
   confirmedBy User?     @relation(fields: [agencyId, confirmedById], references: [agencyId, id], onDelete: Restrict)
   concerns    Concern[]
 
   @@unique([agencyId, id])
+  // The same recording sent twice is one note.
+  @@unique([agencyId, audioKey])
   @@index([agencyId, visitId])
   @@map("care_notes")
 }

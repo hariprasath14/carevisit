@@ -24,10 +24,18 @@ interface BottomSheetProps {
   footer?: ReactNode;
   /** Scrolls down when the content grows, so something new at the end is seen. */
   showEnd?: boolean;
+  /** Fills the panel with the brand colour. Only for the recorder. */
+  brand?: boolean;
 }
 
 /** A panel that slides up from the bottom when it is first shown. */
-export function BottomSheet({ onClose, children, footer, showEnd = false }: BottomSheetProps) {
+export function BottomSheet({
+  onClose,
+  children,
+  footer,
+  showEnd = false,
+  brand = false,
+}: BottomSheetProps) {
   const words = useStrings();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -68,7 +76,7 @@ export function BottomSheet({ onClose, children, footer, showEnd = false }: Bott
         </Animated.View>
         <Animated.View
           accessibilityViewIsModal
-          style={[styles.panel, { transform: [{ translateY }] }]}
+          style={[styles.panel, brand && styles.brand, { transform: [{ translateY }] }]}
         >
           <ScrollView
             ref={scroll}
@@ -101,6 +109,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: colors.white,
   },
+  brand: { backgroundColor: colors.brand },
   scroll: { flexGrow: 0, flexShrink: 1 },
   content: { paddingHorizontal: GUTTER, paddingTop: 30, paddingBottom: 8 },
   footer: { paddingHorizontal: GUTTER, paddingTop: 10, gap: 4 },

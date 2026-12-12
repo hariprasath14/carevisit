@@ -118,12 +118,12 @@ All costs are estimates, at about ₹93 per US dollar. Paid AWS items include 18
 | HTTPS | Not needed | Caddy | Included |
 | Database and GPS fence | Postgres 16 + PostGIS in Docker | Supabase free | ₹0 |
 | Audio files | Local folder | AWS S3 | Under ₹10 |
-| Speech to text | Fake, Groq or AWS | Amazon Transcribe | About ₹65 per 100 one-minute notes |
+| Speech to text | Fake or ElevenLabs | ElevenLabs free plan | ₹0 within limits |
 | English note (AI) | Fake or Groq | Groq free tier | ₹0 within limits |
 | Tests and deployment | Vitest | GitHub Actions | ₹0 for a public repo |
 
-- **Local total:** ₹0, unless the AWS transcription mode is used.
-- **Dev total:** about ₹850 for a full month with 100 voice notes.
+- **Local total:** ₹0, while the voice services stay within their free limits.
+- **Dev total:** about ₹790 for a full month with 100 voice notes.
 - Lightsail is charged by the hour until the server is **deleted**. Stopping it does not stop the charge.
 
 ### Shared tools
@@ -146,13 +146,13 @@ packages/shared   Zod schemas and types used by all the apps
 
 ### Transcription modes
 
-One setting, `TRANSCRIBE_PROVIDER`, chooses the mode:
+One setting, `TRANSCRIBE_PROVIDER`, chooses the mode (`NOTE_PROVIDER` does the same for the AI that writes the note, with `fake` or `groq`):
 
 | Mode | What happens | Use it for |
 |---|---|---|
 | `fake` | Returns a prepared transcript; works offline | Daily coding and automated tests |
-| `groq` | Sends the recording to Whisper on Groq | Testing with a real voice for free |
-| `aws` | Uses S3 and Amazon Transcribe | Final checks and the dev server |
+| `elevenlabs` | Sends the recording to Scribe v3 on ElevenLabs | Real voices, locally and on the dev server |
+| `groq` | Sends the recording to Whisper on Groq | Kept as a spare; not good enough for Tamil |
 
 ## 4. Development plan
 
@@ -169,7 +169,7 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | 6. Visit status | No longer a step of its own: the server works out late, missed and missing check-outs each time visits are read | Covered by steps 5 and 7 |
 | 7. Live board (built 12 December 2026) | Timeline, map, visit panel and a 10-second check for news | A phone check-in appears without a refresh |
 | 8. Exceptions and audit (built 12 December 2026) | Approve or correct with a reason, full history | Every change shows who, what and why |
-| 9. Voice note | Record, upload, queue, transcribe, English note | A recording becomes a draft note |
+| 9. Voice note (built 12 December 2026) | Record, upload, queue, transcribe, English note | A recording becomes a draft note |
 | 10. Review and confirm | Note in the caregiver's language, English version, original transcript, editing | Nothing is final until the caregiver confirms |
 | 11. Concerns feed | Flagged changes, acknowledge button | "Pain in the leg" appears for the office |
 | 12. Visit detail and exports | Six EVV data points, CSV/JSON, timesheets | The export matches the visit |
@@ -189,7 +189,12 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | Live updates | The dashboard asks for fresh data every 10 seconds. Instant updates with Socket.IO can be added later without rebuilding the board |
 | Visit status | Worked out on each read, so no job runs every minute |
 | Queue | pg-boss, which uses our Postgres, so Redis is not needed. First used for voice notes (step 9) |
-| AI for the English note | Groq free tier instead of the Claude API, kept swappable |
+| AI for the English note | Groq free tier instead of the Claude API, kept swappable. Whisper large v3 for the text, Qwen 3.8 27B to translate it into English, and gpt-oss-120b to fill in the form. Tests on 12 December 2026 showed that gpt-oss misreads everyday Tamil ("did not fall" became "fell"), while Qwen understands it but does not keep to a form |
+| Sending a recording | Through our API instead of straight to S3. A minute is about half a megabyte, and the API can check it first |
+| Speech to text | ElevenLabs Scribe v3 instead of Whisper or Amazon Transcribe. On three real Tamil recordings (12 December 2026), Whisper wrote nonsense and Scribe v3 wrote what was said. The free plan covers about 4.5 hours a month, without a commercial licence; after that, $0.20 an hour |
+| A made-up worry | Refused: the quoted words must be in the transcript. The AI is asked once more, then the note fails and the recording is kept |
+| Recording again | Makes a new draft. The old recording is kept, and only the newest note counts |
+| Recordings per day | 30 for each caregiver |
 | Open exception during a visit | Stays `in_progress` with a warning badge; becomes `exception` at check-out |
 | Resolving an exception | Recomputes the status instead of always setting `done` |
 | Concerns | Get their own table, for IDs and acknowledgement |
@@ -231,10 +236,10 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 
 - [ ] **AWS credits:** the Credits page shows $0. If credits arrive and cover Lightsail, use the 2 GB server with its own Postgres.
 - [ ] **AWS budget alert:** set one at $1 before using a paid service. It warns but does not stop spending.
-- [ ] **Amazon Transcribe:** confirm the Mumbai price; the estimate uses the US rate.
-- [ ] **Groq:** confirm the free limits in the account.
+- [ ] **Groq:** confirm the free limits in the account. Their docs say 2,000 recordings and 1,000 notes a day (checked 12 December 2026).
 - [ ] **Netlify:** confirm the plan supports a custom domain. If not, use Cloudflare Pages.
-- [ ] **Tamil accuracy:** compare Groq and AWS on 5–10 recordings.
+- [ ] **Tamil accuracy:** ElevenLabs was right on three recordings. Try 5–10 more, with other speakers and some noise.
+- [ ] **ElevenLabs:** check how long the free plan keeps recordings, before anyone else uses the public demo.
 - [ ] **Translations:** have a fluent reader check the Tamil and Hindi labels.
 - [x] **Design approval:** phone app (`carevisit-mobile.html`) and dashboard (`carevisit-dashboard.html`) approved on 12 December 2026. `carevisit-design.html` is the old, rejected version.
 - [ ] **Phone door picture (decide later):** suggested change is to replace the person and the cat with a warm hallway, as the dashboard already does. The app is built with the hallway for now, and the mockup still shows the person and the cat.

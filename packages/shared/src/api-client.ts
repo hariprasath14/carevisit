@@ -6,6 +6,7 @@ import {
   type CheckResult,
   type ReasonNeeded,
 } from './checks';
+import { visitNoteResponseSchema, type Recording, type VisitNote } from './notes';
 import {
   reviewQueueSchema,
   visitHistorySchema,
@@ -81,6 +82,8 @@ interface ApiClientOptions {
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH';
   body?: unknown;
+  /** A file to send instead of a JSON body. */
+  file?: Recording;
   signal?: AbortSignal;
 }
 
@@ -99,6 +102,12 @@ export interface ApiClient {
   /** Both throw an ApiError that `reasonNeeded` can read when the caregiver must say why. */
   checkIn: (visitId: string, body: CheckInput) => Promise<CheckResult>;
   checkOut: (visitId: string, body: CheckInput) => Promise<CheckResult>;
+  /** The caregiver's own newest note for a visit. Null when there is none. */
+  visitNote: (visitId: string, signal?: AbortSignal) => Promise<VisitNote | null>;
+  /** Sends a recording. Works only while the caregiver is at the visit. */
+  sendNote: (visitId: string, recording: Recording) => Promise<VisitNote | null>;
+  /** Works on a failed note again, from the recording the server kept. */
+  retryNote: (noteId: string) => Promise<VisitNote | null>;
   /** The whole agency's visits on one day. Office only. Leave the date out for today. */
   board: (options?: { date?: string; signal?: AbortSignal }) => Promise<Board>;
   /** Every visit with an open problem, on any day. Office only, like the two below. */
@@ -112,19 +121,21 @@ export function createApiClient({ baseUrl, getToken, onSignedOut }: ApiClientOpt
   async function request<T>(
     path: string,
     schema: z.ZodType<T>,
-    { method = 'GET', body, signal }: RequestOptions = {},
+    { method = 'GET', body, file, signal }: RequestOptions = {},
   ): Promise<T> {
     const token = getToken();
     const headers: Record<string, string> = {};
     if (token) headers.Authorization = `Bearer ${token}`;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (file) headers['Content-Type'] = file.type;
+    const content = file ? file.bytes : body === undefined ? undefined : JSON.stringify(body);
 
     let res: Response;
     try {
       res = await fetch(`${baseUrl}${path}`, {
         method,
         headers,
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(content === undefined ? {} : { body: content }),
         ...(signal ? { signal } : {}),
       });
     } catch (error) {
@@ -162,6 +173,18 @@ export function createApiClient({ baseUrl, getToken, onSignedOut }: ApiClientOpt
       request(`/visits/${visitId}/check-in`, checkResultSchema, { method: 'POST', body }),
     checkOut: (visitId, body) =>
       request(`/visits/${visitId}/check-out`, checkResultSchema, { method: 'POST', body }),
+    visitNote: async (visitId, signal) =>
+      (await request(`/visits/${visitId}/note`, visitNoteResponseSchema, signal ? { signal } : {}))
+        .note,
+    sendNote: async (visitId, file) =>
+      (
+        await request(`/visits/${visitId}/notes`, visitNoteResponseSchema, {
+          method: 'POST',
+          file,
+        })
+      ).note,
+    retryNote: async (noteId) =>
+      (await request(`/notes/${noteId}/retry`, visitNoteResponseSchema, { method: 'POST' })).note,
     board: ({ date, signal } = {}) =>
       request(`/board${date ? `?date=${date}` : ''}`, boardSchema, signal ? { signal } : {}),
     reviewQueue: (signal) => request('/review', reviewQueueSchema, signal ? { signal } : {}),

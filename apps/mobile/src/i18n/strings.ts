@@ -1,5 +1,6 @@
 import type { AppLanguage, ReasonCode, ServiceType, SpokenLanguage } from '@carevisit/shared';
 import type { CheckProblem } from '../lib/use-check';
+import type { VoiceNoteProblem } from '../lib/use-voice-note';
 
 /** "40 m", or "1.2 km" from a kilometre up. */
 const inMetres = (metres: number, m: string, km: string): string =>
@@ -86,6 +87,24 @@ export interface Strings {
   backToTasks: string;
   checkProblems: Record<CheckProblem, { title: string; more: string }>;
   openSettings: string;
+  recordNote: string;
+  howWas: (name: string) => string;
+  /** What to talk about in a note. */
+  howWasMore: string;
+  speakIn: Record<SpokenLanguage, string>;
+  tapToStart: string;
+  tapToFinish: string;
+  cancel: string;
+  sendingNote: string;
+  writingNote: string;
+  yourNote: string;
+  readNote: string;
+  noteNotFinished: string;
+  noteIsDraft: string;
+  noteInEnglish: string;
+  whatYouSaid: string;
+  recordAgain: string;
+  noteProblems: Record<VoiceNoteProblem, { title: string; more: string }>;
   doneAt: (name: string) => string;
   tasksDone: (done: number, all: number) => string;
   reasonSent: string;
@@ -210,6 +229,55 @@ const en: Strings = {
     },
   },
   openSettings: 'Open settings',
+  recordNote: 'Record a note',
+  howWas: (name) => `How was ${name} today?`,
+  howWasMore: 'Meals, mood, moving around, any pain.',
+  speakIn: {
+    'ta-IN': 'Speak in Tamil',
+    'hi-IN': 'Speak in Hindi',
+    'es-US': 'Speak in Spanish',
+    'tl-PH': 'Speak in Tagalog',
+    'en-US': 'Speak in English',
+  },
+  tapToStart: 'Tap to start',
+  tapToFinish: 'Tap when you finish',
+  cancel: 'Cancel',
+  sendingNote: 'Sending',
+  writingNote: 'Writing it down',
+  yourNote: 'Your note',
+  readNote: 'Read your note',
+  noteNotFinished: 'Your note is not finished',
+  noteIsDraft: 'This is a draft. The office cannot see it yet.',
+  noteInEnglish: 'In English, for the office',
+  whatYouSaid: 'What you said',
+  recordAgain: 'Record again',
+  noteProblems: {
+    denied: {
+      title: 'CareVisit needs your microphone',
+      more: 'It is used only while you record a note. Allow it in your phone’s settings.',
+    },
+    recorder: { title: 'The recording did not work', more: 'Try again.' },
+    offline: {
+      title: 'No connection',
+      more: 'Your recording is still on your phone. Check your internet and try again.',
+    },
+    not_saved: {
+      title: 'Your recording was not sent',
+      more: 'It is still on your phone. Try again. If it still does not work, call your office.',
+    },
+    too_many: {
+      title: 'Too many recordings today',
+      more: 'Call your office and tell them about this visit.',
+    },
+    no_speech: {
+      title: 'We could not hear you',
+      more: 'Hold the phone closer and record again.',
+    },
+    service: {
+      title: 'We could not write your note',
+      more: 'Your recording is safe. Try again in a minute.',
+    },
+  },
   doneAt: (name) => `All done at ${name}’s`,
   tasksDone: (done, all) => `${done} of ${all} tasks done`,
   reasonSent: 'Your reason was sent to the office.',
@@ -338,6 +406,55 @@ const ta: Strings = {
     },
   },
   openSettings: 'அமைப்புகளைத் திற',
+  recordNote: 'குறிப்பைப் பேசுங்கள்',
+  howWas: (name) => `${name} இன்று எப்படி இருந்தார்?`,
+  howWasMore: 'உணவு, மனநிலை, நடமாட்டம், வலி.',
+  speakIn: {
+    'ta-IN': 'தமிழில் பேசுங்கள்',
+    'hi-IN': 'இந்தியில் பேசுங்கள்',
+    'es-US': 'ஸ்பானிஷில் பேசுங்கள்',
+    'tl-PH': 'டகாலோக்கில் பேசுங்கள்',
+    'en-US': 'ஆங்கிலத்தில் பேசுங்கள்',
+  },
+  tapToStart: 'தொடங்கத் தட்டவும்',
+  tapToFinish: 'முடித்ததும் தட்டவும்',
+  cancel: 'ரத்து செய்',
+  sendingNote: 'அனுப்புகிறோம்',
+  writingNote: 'எழுதுகிறோம்',
+  yourNote: 'உங்கள் குறிப்பு',
+  readNote: 'உங்கள் குறிப்பைப் படிக்கவும்',
+  noteNotFinished: 'உங்கள் குறிப்பு முடியவில்லை',
+  noteIsDraft: 'இது வரைவு மட்டுமே. அலுவலகத்தால் இதை இன்னும் பார்க்க முடியாது.',
+  noteInEnglish: 'அலுவலகத்துக்கு, ஆங்கிலத்தில்',
+  whatYouSaid: 'நீங்கள் சொன்னது',
+  recordAgain: 'மீண்டும் பேசுங்கள்',
+  noteProblems: {
+    denied: {
+      title: 'மைக்ரோஃபோன் அனுமதி தேவை',
+      more: 'குறிப்பைப் பதிவு செய்யும்போது மட்டுமே பயன்படுத்துவோம். போன் அமைப்புகளில் அனுமதிக்கவும்.',
+    },
+    recorder: { title: 'பதிவு செய்ய முடியவில்லை', more: 'மீண்டும் முயலவும்.' },
+    offline: {
+      title: 'இணைப்பு இல்லை',
+      more: 'உங்கள் பதிவு போனில் பத்திரமாக உள்ளது. இணையத்தைச் சரிபார்த்து மீண்டும் முயலவும்.',
+    },
+    not_saved: {
+      title: 'உங்கள் பதிவு அனுப்பப்படவில்லை',
+      more: 'அது போனில் உள்ளது. மீண்டும் முயலவும். அப்போதும் முடியாவிட்டால் அலுவலகத்தை அழைக்கவும்.',
+    },
+    too_many: {
+      title: 'இன்று அதிகப் பதிவுகள் செய்துவிட்டீர்கள்',
+      more: 'அலுவலகத்தை அழைத்து இந்த வருகையைப் பற்றிச் சொல்லுங்கள்.',
+    },
+    no_speech: {
+      title: 'உங்கள் குரல் கேட்கவில்லை',
+      more: 'போனை அருகில் வைத்து மீண்டும் பேசுங்கள்.',
+    },
+    service: {
+      title: 'உங்கள் குறிப்பை எழுத முடியவில்லை',
+      more: 'உங்கள் பதிவு பத்திரமாக உள்ளது. ஒரு நிமிடம் கழித்து மீண்டும் முயலவும்.',
+    },
+  },
   doneAt: (name) => `${name} வீட்டு வருகை முடிந்தது`,
   tasksDone: (done, all) => `${all} பணிகளில் ${done} முடிந்தன`,
   reasonSent: 'உங்கள் காரணம் அலுவலகத்துக்கு அனுப்பப்பட்டது.',
@@ -461,6 +578,55 @@ const hi: Strings = {
     },
   },
   openSettings: 'सेटिंग खोलें',
+  recordNote: 'नोट रिकॉर्ड करें',
+  howWas: (name) => `आज ${name} का हाल कैसा रहा?`,
+  howWasMore: 'खाना, मूड, चलना-फिरना, कोई दर्द।',
+  speakIn: {
+    'ta-IN': 'तमिल में बोलें',
+    'hi-IN': 'हिन्दी में बोलें',
+    'es-US': 'स्पेनिश में बोलें',
+    'tl-PH': 'टैगालॉग में बोलें',
+    'en-US': 'अंग्रेज़ी में बोलें',
+  },
+  tapToStart: 'शुरू करने के लिए टैप करें',
+  tapToFinish: 'पूरा होने पर टैप करें',
+  cancel: 'रद्द करें',
+  sendingNote: 'भेज रहे हैं',
+  writingNote: 'लिख रहे हैं',
+  yourNote: 'आपका नोट',
+  readNote: 'अपना नोट पढ़ें',
+  noteNotFinished: 'आपका नोट पूरा नहीं हुआ',
+  noteIsDraft: 'यह अभी ड्राफ़्ट है। ऑफ़िस इसे अभी नहीं देख सकता।',
+  noteInEnglish: 'ऑफ़िस के लिए, अंग्रेज़ी में',
+  whatYouSaid: 'आपने जो कहा',
+  recordAgain: 'फिर से रिकॉर्ड करें',
+  noteProblems: {
+    denied: {
+      title: 'माइक्रोफ़ोन की अनुमति चाहिए',
+      more: 'इसका उपयोग सिर्फ़ नोट रिकॉर्ड करते समय होता है। फ़ोन की सेटिंग में इसकी अनुमति दें।',
+    },
+    recorder: { title: 'रिकॉर्डिंग नहीं हो सकी', more: 'फिर कोशिश करें।' },
+    offline: {
+      title: 'कनेक्शन नहीं है',
+      more: 'आपकी रिकॉर्डिंग फ़ोन में सुरक्षित है। इंटरनेट जाँचें और फिर कोशिश करें।',
+    },
+    not_saved: {
+      title: 'आपकी रिकॉर्डिंग नहीं भेजी गई',
+      more: 'वह फ़ोन में है। फिर कोशिश करें। तब भी न हो, तो ऑफ़िस को फ़ोन करें।',
+    },
+    too_many: {
+      title: 'आज बहुत ज़्यादा रिकॉर्डिंग हो गईं',
+      more: 'ऑफ़िस को फ़ोन करके इस विज़िट के बारे में बताएँ।',
+    },
+    no_speech: {
+      title: 'आपकी आवाज़ सुनाई नहीं दी',
+      more: 'फ़ोन पास रखें और फिर से रिकॉर्ड करें।',
+    },
+    service: {
+      title: 'आपका नोट नहीं लिखा जा सका',
+      more: 'आपकी रिकॉर्डिंग सुरक्षित है। एक मिनट बाद फिर कोशिश करें।',
+    },
+  },
   doneAt: (name) => `${name} के यहाँ काम पूरा हुआ`,
   tasksDone: (done, all) => `${all} में से ${done} काम पूरे`,
   reasonSent: 'आपका कारण ऑफ़िस को भेज दिया गया।',

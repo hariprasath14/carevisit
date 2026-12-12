@@ -226,6 +226,7 @@ export async function seedDemo(db: Db, options: DemoOptions, reset = false): Pro
               localNote: note.local,
               changeInCondition: Boolean(concern),
               model: 'demo',
+              progress: 'ready',
               status: 'confirmed',
               confirmedById: pick(userIds, visit.caregiver),
               confirmedAt: at(confirmedAt),

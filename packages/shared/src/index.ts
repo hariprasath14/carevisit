@@ -8,6 +8,7 @@ export * from './enums';
 export * from './health';
 export * from './house';
 export * from './map';
+export * from './notes';
 export * from './review';
 export * from './session';
 export type { Shape } from './shapes';

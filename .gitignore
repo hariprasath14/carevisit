@@ -30,5 +30,8 @@ carevisit-design.html
 .DS_Store
 Thumbs.db
 
+# Recordings
+/storage/
+
 # Generated database client
 apps/api/src/generated/

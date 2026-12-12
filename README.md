@@ -4,7 +4,7 @@ A home care aide checks in at the client's door by GPS, speaks the visit note in
 
 This is a portfolio project. All people, addresses and visits are made up.
 
-**Status:** the base setup, database, sign-in, today's visits, check-in and check-out, the office board, and reviewing problems are done. Voice notes come next.
+**Status:** the base setup, database, sign-in, today's visits, check-in and check-out, the office board, reviewing problems, and recording a voice note are done. Confirming the note comes next.
 
 ## What is inside
 
@@ -95,6 +95,27 @@ To try a real check-in on a phone:
 4. To see the question about the distance, try it from more than 150 metres away.
 
 Both the phone and the API must still reach each other there, so stay on the same Wi-Fi or use the phone's hotspot for the computer.
+
+## Voice notes
+
+During a visit the caregiver taps **Record a note** and speaks for up to a minute in their own language. The server turns the recording into text, then into a short note in their language and in English, with any worry marked.
+
+- The AI may only use what was said. The server checks its answer: it must follow a fixed form, and every worry must quote words that are really in the text.
+- The AI can still misunderstand, above all everyday speech, so the caregiver reads the note in their own language first.
+- The result is a draft. The office cannot see it.
+- The work runs in the background and is tried again if a service does not answer. If it still fails, the recording is kept and the caregiver can try again.
+- Without a connection, the recording waits on the phone while the app is open.
+- Recordings are kept in `storage/audio`, which is never committed. `pnpm db:reset` does not remove them, so delete that folder yourself if you recorded your own voice.
+
+It works without any account: by default a stand-in returns a prepared note, whatever you say. To use your real voice:
+
+1. Make two free keys: one at [elevenlabs.io](https://elevenlabs.io), which turns speech into text, and one at [console.groq.com](https://console.groq.com), which writes the note.
+2. In `.env`, set `ELEVENLABS_API_KEY` and `GROQ_API_KEY`, then `TRANSCRIBE_PROVIDER=elevenlabs` and `NOTE_PROVIDER=groq`.
+3. Start the API again.
+
+Your recordings are then sent to ElevenLabs and their text to Groq, so use made-up details only. To try it, sign in to the phone app as `anita.sharma@example.com` (Hindi) just after a reset and open her visit with Ruth Cohen.
+
+## Database commands
 
 | Command           | What it does                                       |
 | ----------------- | -------------------------------------------------- |

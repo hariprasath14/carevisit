@@ -29,6 +29,12 @@
         }
       ],
       [
+        "expo-audio",
+        {
+          "microphonePermission": "CareVisit uses the microphone only while you record a note about a visit."
+        }
+      ],
+      [
         "expo-secure-store",
         {
           "faceIDPermission": false

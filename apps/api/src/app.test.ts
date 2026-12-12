@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { pino } from 'pino';
 import { afterEach, describe, expect, it } from 'vitest';
 import { healthSchema, type Health } from '@carevisit/shared';
+import { testAudio } from '../test/test-app';
 import { testDatabaseUrl } from '../test/test-db';
 import { createApp } from './app';
 import { createDb } from './db';
@@ -19,6 +20,7 @@ async function start(checkHealth: () => Promise<Health>): Promise<string> {
     db,
     jwtSecret: 'a made-up secret used only by the tests',
     demoSignIn: false,
+    notes: { audio: testAudio, addToQueue: () => Promise.resolve() },
     checkHealth,
   });
   const running = app.listen(0);

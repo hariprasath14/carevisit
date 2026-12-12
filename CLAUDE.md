@@ -24,10 +24,9 @@ Other files to read when they matter:
   - `apps/mobile`: React Native with Expo (managed workflow) + TypeScript, Expo Router, Expo Location, expo-audio, TanStack Query.
   - `packages/shared`: Zod schemas and types shared by all three apps, plus the approved colours and door palettes.
 - **Database:** Postgres 16 with PostGIS, run locally with Docker Compose (`postgis/postgis` image). JSONB for structured note fields.
-- **Voice and AI:** speech to text through `TRANSCRIBE_PROVIDER=fake|groq|aws`; the English note through a swappable provider (fake or Groq). Both sit behind interfaces, so local work needs no keys.
+- **Voice and AI:** speech to text through `TRANSCRIBE_PROVIDER=fake|elevenlabs|groq` (use `elevenlabs` for real voices: Groq's Whisper cannot write everyday Tamil); the note through `NOTE_PROVIDER=fake|groq`. Both sit behind interfaces, so local work needs no keys.
 - **Online (step 13):** one AWS Lightsail server for the API and worker, Supabase Postgres, S3 for audio, Netlify for the dashboard, GitHub Actions, EAS Android build.
 - Prisma 7 is in use (stay on 7; version 8 is not stable yet). Its client is generated into `apps/api/src/generated` on install.
-- pg-boss and expo-audio are added in the step that first uses them.
 
 ## Commands (keep this section up to date)
 - `pnpm install`
@@ -52,6 +51,7 @@ Other files to read when they matter:
 - **Dashboard board.** `TodayPage` shows `Timeline` or `BoardMap` (Leaflet, loaded only when opened). The words and rules are in `apps/web/src/lib/board.ts`, with tests. Any page opens the shared `VisitPanel` with `useOpenVisit`, which keeps the visit in the page address. Use `say` for short messages.
 - **Reviewing a visit.** `GET /review` lists every visit with an open problem, on any day. `approveVisit` in `apps/api/src/visits/review.ts` settles all of a visit's problems at once, always with a reason, and writes the audit row. The office sends the problems it saw; if there are others by now, the answer is 409 and nothing is saved. Corrected times change `visits` only, never `visit_events`. On the dashboard, the words are in `apps/web/src/lib/review.ts`, with tests, and typed clock times go through `nearestTime`, which works across midnight.
 - **Care tasks.** Only the visit's own caregiver can tick a task, and only between check-in and check-out. The check is part of the database update.
+- **Voice notes.** The code is in `apps/api/src/notes`. A recording goes through our API, never straight to a service. `addNote` keeps it and adds the job in the same transaction; `processNote` turns it into a draft in the background. Add a service by writing one `Transcriber` or `NoteWriter` (`services.ts`) and naming it in `index.ts`; nothing else may know which one is used. Everything the AI returns goes through `checkNote`: the exact form, and each quote must really be in the transcript. Worries stay in `suggested_concerns` until the caregiver confirms; only then do they become `concerns`. The office never gets a draft. With Groq, one model translates and another fills in the form; after changing a prompt, test with everyday Tamil, above all sentences with "not". Never log what was said. On the phone, `useVoiceNote` runs the steps and `VoiceNoteSheet` shows them; record only while the panel is open.
 - **Phone words.** Every word on the phone comes from `apps/mobile/src/i18n/strings.ts`, in all three languages. Use the app's own `Text` component, which picks the right font. Task names are translated by key; a task without a translation shows the office's own words.
 - **Roles.** Two roles: `caregiver` (sees only their own visits) and `coordinator` (sees the whole agency). JWT auth.
 - **Made-up data only.** No real people and no real health information. Demo client addresses come from `DEMO_HOME_LAT` and `DEMO_HOME_LNG` in `.env`, which is never committed.
@@ -123,7 +123,7 @@ Every table also has `agency_id`, including those that do not list it below.
 - **visit_events:** id, visit_id, type (`check_in` | `check_out`), lat, lng, accuracy_m, distance_m, inside_fence, device_time, server_time, reason_code, reason_comment.
 - **visit_tasks:** id, visit_id, task_key, label, done, done_at.
 - **exceptions:** id, visit_id, type, status (`open` | `resolved`), created_at, resolved_by, resolved_at, resolution_note.
-- **care_notes:** id, visit_id, audio_key (S3), language, transcript, fields (JSONB), english_note, change_in_condition (bool), model, local_note, status (`draft` | `confirmed`), confirmed_by, confirmed_at.
+- **care_notes:** id, visit_id, audio_key, language, progress (`waiting` | `working` | `ready` | `failed`), problem (`no_speech` | `service`), transcript, fields (JSONB), english_note, change_in_condition (bool), suggested_concerns (JSONB), model, local_note, status (`draft` | `confirmed`), confirmed_by, confirmed_at.
 - **concerns:** id, agency_id, visit_id, note_id, type, quote, status (`open` | `acknowledged`), acknowledged_by, acknowledged_at, follow_up.
 - **audit_log:** id, agency_id, entity, entity_id, action, before (JSONB), after (JSONB), actor_id, reason, created_at.
 
@@ -135,13 +135,14 @@ Every table also has `agency_id`, including those that do not list it below.
 - `PATCH /visits/:id/tasks/:taskId`
 - `GET /board?date=` (coordinator), `GET /review`, `POST /visits/:id/approve` with `{ reason, problems, checkedInAt?, checkedOutAt? }` for corrected times
 - `GET /visits/:id/audit`: check-ins, check-outs and office changes, oldest first
-- Notes and concerns: `POST /visits/:id/notes/upload-url` (signed S3 upload link), `POST /notes/:id/process` (transcribe and structure), `PATCH /notes/:id`, `POST /notes/:id/confirm`, `GET /concerns`, `POST /concerns/:id/ack`
+- Notes (caregiver only): `POST /visits/:id/notes` (the recording itself as the body), `GET /visits/:id/note` (the newest one, asked again while it is being written), `POST /notes/:id/retry`
+- Still to build: `PATCH /notes/:id`, `POST /notes/:id/confirm`, `GET /concerns`, `POST /concerns/:id/ack`
 - Exports: `GET /exports/evv?from=&to=&format=csv|json`, `GET /timesheets?week=`
 - Live updates: the dashboard asks `GET /board` again every 10 seconds. Socket.IO may come later.
 
 ## How the AI note works
-1. The app records audio on the phone with expo-audio and uploads it straight to S3 with a signed link.
-2. Amazon Transcribe (batch) turns it into text. The language comes from the caregiver's profile. AWS docs list Tamil (ta-IN), Hindi (hi-IN), Spanish US (es-US) and Tagalog (tl-PH) for batch transcription (checked 11 Dec 2026; check again before building).
+1. The app records audio on the phone with expo-audio and sends it to the API, which keeps it (a private folder locally, S3 online) and adds a job.
+2. Scribe v3 from ElevenLabs turns it into text. The language comes from the caregiver's profile. It covers all five languages.
 3. The AI provider turns the transcript into a fixed JSON shape: meals, mobility, bathing, mood, medicines_seen_taken, pain, concerns (each with the caregiver's own words quoted), change_in_condition (yes or no, and why), english_note, and the same note in the caregiver's language. Zod validates the shape, with one retry on a bad result.
 4. Prompt rules: use only what was said, leave unknown fields empty, quote the caregiver's words for each concern, and never suggest a diagnosis.
 5. Nothing is final until the caregiver confirms. The original audio and transcript stay for the audit trail.

@@ -21,12 +21,22 @@ interface VisitActionsProps {
   visit: VisitDetail;
   timeZone: string;
   onCheckIn: () => void;
+  /** True while there is no note yet. Recording one is then the main button. */
+  needsNote: boolean;
+  onRecord: () => void;
   /** Gets the number of tasks that are not ticked yet. */
   onCheckOut: (unticked: number) => void;
 }
 
 /** The button that stays at the bottom of a visit, if there is something to do now. */
-export function VisitActions({ visit, timeZone, onCheckIn, onCheckOut }: VisitActionsProps) {
+export function VisitActions({
+  visit,
+  timeZone,
+  onCheckIn,
+  needsNote,
+  onRecord,
+  onCheckOut,
+}: VisitActionsProps) {
   const words = useStrings();
   const now = useNow();
   if (visit.checkedOutAt) return null;
@@ -35,7 +45,9 @@ export function VisitActions({ visit, timeZone, onCheckIn, onCheckOut }: VisitAc
     const unticked = visit.tasks.filter((task) => !task.done).length;
     return (
       <Bar>
+        {needsNote ? <Button label={words.recordNote} onPress={onRecord} /> : null}
         <Button
+          quiet={needsNote}
           label={words.checkOut}
           onPress={() => {
             onCheckOut(unticked);

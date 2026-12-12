@@ -7,16 +7,19 @@ import { CheckSheet } from '../../components/CheckSheet';
 import { FrontDoor } from '../../components/FrontDoor';
 import { Icon } from '../../components/Icon';
 import { LoadState } from '../../components/LoadState';
+import { NoteRow } from '../../components/NoteRow';
 import { SectionTitle } from '../../components/SectionTitle';
 import { Text } from '../../components/Text';
 import { TextLink } from '../../components/TextLink';
 import { NextVisitAction, VisitActions } from '../../components/VisitActions';
 import { PlainTask, TaskList } from '../../components/VisitTasks';
+import { VoiceNoteSheet } from '../../components/VoiceNoteSheet';
 import { useLanguage, useStrings } from '../../i18n/use-strings';
 import { COLUMN, GUTTER, useColumnWidth } from '../../lib/layout';
 import { useSessionState } from '../../lib/session';
 import { useRefresh } from '../../lib/use-refresh';
 import { useCheck } from '../../lib/use-check';
+import { useVoiceNote, type VoiceNote } from '../../lib/use-voice-note';
 import { firstName, useKnownVisit, useVisit } from '../../lib/visits';
 
 /** How far the white sheet covers the bottom of the picture. */
@@ -43,6 +46,7 @@ export default function VisitScreen() {
   const summary = visit ?? known;
   const underWay = summary?.status === 'in_progress';
   const check = useCheck(id);
+  const voiceNote = useVoiceNote(id, Boolean(visit?.checkedInAt));
   // The summary shows only right after checking out on this page.
   const [wasUnderWay, setWasUnderWay] = useState(false);
   if (underWay && !wasUnderWay) setWasUnderWay(true);
@@ -71,7 +75,7 @@ export default function VisitScreen() {
           {visit && justFinished ? (
             <Summary visit={visit} timeZone={timeZone} />
           ) : visit ? (
-            <Details visit={visit} timeZone={timeZone} />
+            <Details visit={visit} timeZone={timeZone} voiceNote={voiceNote} />
           ) : (
             <>
               {summary ? <ClientName name={summary.client.name} /> : null}
@@ -87,6 +91,8 @@ export default function VisitScreen() {
           visit={visit}
           timeZone={timeZone}
           onCheckIn={check.checkIn}
+          needsNote={voiceNote.isNeeded}
+          onRecord={voiceNote.open}
           onCheckOut={check.checkOut}
         />
       ) : null}
@@ -101,6 +107,7 @@ export default function VisitScreen() {
           onSendReason={check.sendReason}
         />
       ) : null}
+      {visit && voiceNote.isOpen ? <VoiceNoteSheet visit={visit} voiceNote={voiceNote} /> : null}
       <Pressable
         role="button"
         accessibilityLabel={words.back}
@@ -124,7 +131,13 @@ function ClientName({ name }: { name: string }) {
   );
 }
 
-function Details({ visit, timeZone }: { visit: VisitDetail; timeZone: string }) {
+interface DetailsProps {
+  visit: VisitDetail;
+  timeZone: string;
+  voiceNote: VoiceNote;
+}
+
+function Details({ visit, timeZone, voiceNote }: DetailsProps) {
   const words = useStrings();
   const language = useLanguage();
   const { client, checkedInAt, checkedOutAt } = visit;
@@ -182,6 +195,7 @@ function Details({ visit, timeZone }: { visit: VisitDetail; timeZone: string }) 
           <PlainTask key={task.id} task={task} finished={checkedOutAt !== null} />
         ))
       )}
+      <NoteRow voiceNote={voiceNote} />
     </>
   );
 }

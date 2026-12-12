@@ -8,6 +8,8 @@ import { authRoutes } from './auth/routes';
 import { createTokens } from './auth/token';
 import type { Db } from './db';
 import { HttpError } from './http-error';
+import type { NoteIntake } from './notes/notes';
+import { noteRoutes } from './notes/routes';
 import { visitRoutes } from './visits/routes';
 
 interface AppOptions {
@@ -17,6 +19,7 @@ interface AppOptions {
   jwtSecret: string;
   /** Lets visitors open the made-up agency without a password. */
   demoSignIn: boolean;
+  notes: NoteIntake;
   checkHealth: () => Promise<Health>;
 }
 
@@ -34,6 +37,7 @@ export function createApp({
   db,
   jwtSecret,
   demoSignIn,
+  notes,
   checkHealth,
 }: AppOptions): Express {
   const app = express();
@@ -62,6 +66,7 @@ export function createApp({
 
   app.use(authRoutes(db, tokens, { demoSignIn }));
   app.use(visitRoutes(db, tokens));
+  app.use(noteRoutes(db, tokens, notes));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });
