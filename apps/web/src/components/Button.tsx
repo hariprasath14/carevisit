@@ -3,8 +3,6 @@ import type { ComponentProps } from 'react';
 const looks = {
   main: 'bg-brand text-white hover:bg-[#4a4af0]',
   quiet: 'bg-fill text-ink hover:bg-[#ebebef]',
-  /** On a coloured background. */
-  dark: 'bg-ink text-white hover:bg-[#33333d]',
 };
 
 interface ButtonProps extends ComponentProps<'button'> {

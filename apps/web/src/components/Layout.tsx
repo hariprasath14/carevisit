@@ -69,7 +69,7 @@ export function Layout({ user }: { user: CurrentUser }) {
           </button>
         </div>
       </nav>
-      <main className="overflow-auto px-6 py-7 lg:px-9">
+      <main className="relative overflow-auto px-6 py-7 lg:px-9">
         <Outlet />
       </main>
       <VisitPanel timeZone={user.agency.timeZone} />

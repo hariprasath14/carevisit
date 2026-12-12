@@ -94,7 +94,7 @@ function HoursTable({ report, timeZone }: { report: Report; timeZone: string }) 
                 Planned
               </span>
               <span className="flex items-center gap-[7px]">
-                <span className="size-[11px] rounded-[3px] bg-[#85879c]" />
+                <span className="size-[11px] rounded-[3px] bg-brand" />
                 Worked
               </span>
             </span>
@@ -132,7 +132,7 @@ function HoursTable({ report, timeZone }: { report: Report; timeZone: string }) 
                       style={{ width: `${(planned / most) * 100}%` }}
                     />
                     <span
-                      className="absolute inset-y-[3px] left-[3px] rounded-[2px] bg-[#85879c]"
+                      className="absolute inset-y-[3px] left-[3px] rounded-[2px] bg-brand"
                       style={{ width: `calc(${(worked / most) * 100}% - 6px)` }}
                     />
                   </span>

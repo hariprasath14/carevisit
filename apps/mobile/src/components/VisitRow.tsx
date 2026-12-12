@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { clockIn, colors, type VisitSummary } from '@carevisit/shared';
 import { useStrings } from '../i18n/use-strings';
 import { isFinished } from '../lib/visits';
-import { FrontDoor } from './FrontDoor';
+import { ClientPicture } from './ClientPicture';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
@@ -19,9 +19,7 @@ export function VisitRow({ visit, timeZone }: { visit: VisitSummary; timeZone: s
         accessibilityLabel={`${visit.client.name}, ${time}${finished ? `, ${words.taskDone}` : ''}`}
         style={styles.row}
       >
-        <View style={styles.door}>
-          <FrontDoor client={visit.client} width={62} height={78} view="door" />
-        </View>
+        <ClientPicture client={visit.client} size={56} />
         <View style={{ flex: 1 }}>
           <Text language="en" weight="semibold" style={{ fontSize: 17 }}>
             {visit.client.name}
@@ -44,5 +42,4 @@ export function VisitRow({ visit, timeZone }: { visit: VisitSummary; timeZone: s
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 9 },
-  door: { borderRadius: 18, overflow: 'hidden' },
 });

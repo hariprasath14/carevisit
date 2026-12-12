@@ -87,7 +87,7 @@ A visit with an open problem is held back from the records and the hours until t
 
 ### Photos
 
-The caregivers are made up. Two of them have a free stock photo, only for show: the people in the photos have nothing to do with this project. The photo beside Priya Raman is by [Ravibabu nannam on Pexels](https://www.pexels.com/photo/portrait-of-a-woman-in-traditional-attire-31521632/), and the one beside David Kim is by [Yogendra Singh on Pexels](https://www.pexels.com/photo/man-in-blue-and-red-zip-up-hoodie-4662564/).
+The caregivers and clients are made up. Four of them have a free stock photo, only for show: the people in the photos have nothing to do with this project. The photo beside Priya Raman is by [Ravibabu nannam on Pexels](https://www.pexels.com/photo/portrait-of-a-woman-in-traditional-attire-31521632/), and the one beside David Kim is by [Yogendra Singh on Pexels](https://www.pexels.com/photo/man-in-blue-and-red-zip-up-hoodie-4662564/). The photos of [Robert Johnson](https://www.pexels.com/photo/group-of-elderly-people-enjoying-outdoors-gathering-32312721/) and [George Miller](https://www.pexels.com/photo/elderly-man-smiling-indoors-in-jankmajtis-40096070/) are by Zsolt Bodnár on Pexels. Everyone else shows initials.
 
 ## Check in and check out
 

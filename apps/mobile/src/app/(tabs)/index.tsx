@@ -1,6 +1,7 @@
 import { Link } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { clockIn, colors, hourIn, type VisitSummary } from '@carevisit/shared';
+import { LargeClientPicture } from '../../components/ClientPicture';
 import { FrontDoor } from '../../components/FrontDoor';
 import { LoadState } from '../../components/LoadState';
 import { Screen } from '../../components/Screen';
@@ -102,6 +103,7 @@ function NextVisit({ visit, tag, timeZone }: NextVisitProps) {
             </Text>
           </View>
         </View>
+        <LargeClientPicture client={visit.client} style={styles.client} />
         <View style={styles.caption}>
           <View style={{ flex: 1 }}>
             <Text language="en" weight="semibold" style={styles.large}>
@@ -131,6 +133,8 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     backgroundColor: colors.ink,
   },
-  caption: { flexDirection: 'row', gap: 14, paddingTop: 16 },
+  // Clear of the door picture's round corner.
+  client: { marginLeft: 15 },
+  caption: { flexDirection: 'row', gap: 14, paddingTop: 8 },
   large: { fontSize: 25, lineHeight: 31, letterSpacing: -0.3 },
 });

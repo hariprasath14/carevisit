@@ -18,11 +18,10 @@ import {
   shortReason,
 } from '../lib/report';
 import { issueNames, timesText } from '../lib/visit-list';
-import { Avatar } from './Avatar';
+import { Avatar, ClientPicture } from './Avatar';
 import { ListButton } from './ListButton';
 import { Loaded, Nothing, PageContent } from './Page';
 import { StatusBadge } from './StatusBadge';
-import { ClientPicture } from './Table';
 
 interface OverviewReportProps {
   filter: ReportFilter;
@@ -127,7 +126,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 const parts = [
   { key: 'missed', name: 'Missed', colour: 'bg-alert' },
   { key: 'late', name: 'Started late', colour: 'bg-[#b97400]' },
-  { key: 'onTime', name: 'On time', colour: 'bg-[#85879c]' },
+  { key: 'onTime', name: 'On time', colour: 'bg-brand' },
 ] as const;
 
 const BAR_HEIGHT = 168;
@@ -246,7 +245,7 @@ function ShortOfCare({ overview }: { overview: Overview }) {
   return overview.shortOfCare.map((one) => (
     <ListButton
       key={one.client.id}
-      picture={<ClientPicture id={one.client.id} />}
+      picture={<ClientPicture client={one.client} />}
       end={
         <>
           {hoursText(one.minutes)} of {hoursText(one.plannedMinutes)}
@@ -282,7 +281,7 @@ function LateCaregivers({ overview: { lateCaregivers } }: { overview: Overview }
       <b className="block truncate font-semibold">{caregiver.name}</b>
       <span className="mt-[7px] block h-2 max-w-[320px] overflow-hidden rounded bg-hair">
         <span
-          className="block h-full rounded bg-[#85879c]"
+          className="block h-full rounded bg-brand"
           style={{ width: `${(onTime / visits) * 100}%` }}
         />
       </span>

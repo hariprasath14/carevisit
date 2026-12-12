@@ -1,7 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { doorPaletteFor } from '@carevisit/shared';
-import { Avatar } from './Avatar';
-import { Door } from './Door';
+import { Avatar, ClientPicture } from './Avatar';
 
 /** A plain table with thin lines. */
 export const Table = ({ className = '', ...props }: ComponentProps<'table'>) => (
@@ -38,25 +36,15 @@ export const RowButton = ({ className = '', ...props }: ComponentProps<'button'>
   />
 );
 
-/** The client's small door, for a row in a list. */
-export const ClientPicture = ({ id, isOpen = false }: { id: string; isOpen?: boolean }) => (
-  <Door
-    palette={doorPaletteFor(id)}
-    open={isOpen}
-    className="h-[38px] w-[29px] flex-none rounded-[7px]"
-  />
-);
-
 interface ClientNameProps {
-  client: { id: string; name: string };
-  isOpen?: boolean;
+  client: { id: string; name: string; photo: string | null };
   /** A second line under the name. */
   children?: ReactNode;
 }
 
-export const ClientName = ({ client, isOpen = false, children }: ClientNameProps) => (
+export const ClientName = ({ client, children }: ClientNameProps) => (
   <RowButton>
-    <ClientPicture id={client.id} isOpen={isOpen} />
+    <ClientPicture client={client} />
     <span>
       <b className="block font-semibold">{client.name}</b>
       {children ? <span className="block text-sm text-soft">{children}</span> : null}

@@ -10,10 +10,13 @@ import { officeNoteSchema } from './notes';
 /** Query of every "visits on one day" request. Leave the date out for today. */
 export const visitDaySchema = z.object({ date: z.iso.date().optional() });
 
+/** Which picture the API keeps of this person. See `photoUrl` in the API client. */
+const photo = z.string().nullable();
+
 /** One visit in a list. */
 export const visitSummarySchema = z.object({
   id: z.uuid(),
-  client: z.object({ id: z.uuid(), name: z.string(), address: z.string() }),
+  client: z.object({ id: z.uuid(), name: z.string(), address: z.string(), photo }),
   caregiver: z.object({ id: z.uuid(), name: z.string() }),
   serviceType: serviceTypeSchema,
   scheduledStart: z.iso.datetime(),
@@ -27,8 +30,7 @@ export const boardVisitSchema = visitSummarySchema.extend({
   client: visitSummarySchema.shape.client.extend({ lat: z.number(), lng: z.number() }),
   caregiver: visitSummarySchema.shape.caregiver.extend({
     phone: z.string(),
-    /** Where the dashboard finds the photo, if there is one. */
-    photo: z.string().nullable(),
+    photo,
   }),
   checkedInAt: z.iso.datetime().nullable(),
   checkedOutAt: z.iso.datetime().nullable(),

@@ -23,11 +23,10 @@ import { concernKey, historyText } from '../lib/review';
 import { useNow } from '../lib/use-now';
 import { Avatar } from './Avatar';
 import { Button } from './Button';
-import { FrontDoor } from './FrontDoor';
 import { Icon } from './Icon';
 import { LoadProblem } from './LoadProblem';
 import { NoteSection } from './NoteSection';
-import { Fact, Heading, Small } from './PanelParts';
+import { ClientTop, Fact, Heading, Small } from './PanelParts';
 import { SidePanel } from './SidePanel';
 import { StatusBadge } from './StatusBadge';
 
@@ -84,26 +83,18 @@ function Contents({ visit, timeZone }: { visit: VisitDetail; timeZone: string })
 
   return (
     <>
-      <FrontDoor client={client} open={status === 'in_progress'} className="h-[190px] w-full" />
-      <div className="px-6 pt-6 pb-10">
-        <h2 className="text-[26px] font-semibold tracking-tight">{client.name}</h2>
-        <p className="mt-1 text-soft">{client.address}</p>
-
+      <ClientTop client={client} isOpen={status === 'in_progress'} />
+      <div className="px-6 pb-10">
         {problems.length > 0 ? (
           <div className="mt-4 flex items-center justify-between gap-3.5 rounded-2xl bg-review-fill py-3 pr-3.5 pl-[18px] font-medium text-review">
             <span>{problems.map((type) => problemName(type, visit)).join(', ')}</span>
-            <Button look="dark" onClick={() => void navigate(`/review?item=${visit.id}`)}>
-              Review
-            </Button>
+            <Button onClick={() => void navigate(`/review?item=${visit.id}`)}>Review</Button>
           </div>
         ) : null}
         {note?.status === 'confirmed' && note.hasNewConcerns ? (
           <div className="mt-4 flex items-center justify-between gap-3.5 rounded-2xl bg-review-fill py-3 pr-3.5 pl-[18px] font-medium text-review">
             <span>{concernsText(note.concerns.map(({ summary }) => summary))}</span>
-            <Button
-              look="dark"
-              onClick={() => void navigate(`/review?item=${concernKey(visit.id)}`)}
-            >
+            <Button onClick={() => void navigate(`/review?item=${concernKey(visit.id)}`)}>
               Review
             </Button>
           </div>
@@ -116,7 +107,6 @@ function Contents({ visit, timeZone }: { visit: VisitDetail; timeZone: string })
                 : `${name} never checked in`}
             </span>
             <Button
-              look="dark"
               onClick={() => {
                 say(`${caregiver.name}: ${caregiver.phone}`);
               }}

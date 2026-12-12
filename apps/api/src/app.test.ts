@@ -53,6 +53,15 @@ describe('GET /health', () => {
   });
 });
 
+it('lets the dashboard show a picture from its own address', async () => {
+  const url = await start(() => Promise.reject(new Error('unused')));
+  const res = await fetch(`${url}/photos/clients/robert-johnson.jpg`);
+  await res.arrayBuffer();
+  expect(res.status).toBe(200);
+  expect(res.headers.get('content-type')).toBe('image/jpeg');
+  expect(res.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
+});
+
 it('answers unknown addresses with a JSON 404', async () => {
   const url = await start(() => Promise.reject(new Error('unused')));
   const res = await fetch(`${url}/nope`);

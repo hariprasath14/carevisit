@@ -85,7 +85,7 @@ export async function getClientStory(
 ): Promise<ClientStory> {
   const client = await db.client.findFirst({
     where: { agencyId: user.agencyId, id },
-    select: { id: true, name: true, address: true },
+    select: { id: true, name: true, address: true, photo: true, goodToKnow: true },
   });
   if (!client) throw new HttpError(404, 'This client was not found');
   const [{ story, happened }, withNotes] = await Promise.all([

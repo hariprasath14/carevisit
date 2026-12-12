@@ -36,7 +36,7 @@ export function toSummary(visit: VisitRow, now: Date): VisitSummary {
   const { client, caregiver, exceptions } = visit;
   return {
     id: visit.id,
-    client: { id: client.id, name: client.name, address: client.address },
+    client: { id: client.id, name: client.name, address: client.address, photo: client.photo },
     caregiver: { id: caregiver.id, name: caregiver.name },
     serviceType: visit.serviceType,
     scheduledStart: visit.scheduledStart.toISOString(),

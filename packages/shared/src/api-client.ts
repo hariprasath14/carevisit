@@ -114,6 +114,8 @@ interface RequestOptions {
 }
 
 export interface ApiClient {
+  /** Where to load a person's picture from. */
+  photoUrl: (photo: string) => string;
   signInOptions: (signal?: AbortSignal) => Promise<SignInOptions>;
   login: (body: LoginInput) => Promise<Session>;
   /** Opens the made-up agency's dashboard without a password. */
@@ -212,6 +214,7 @@ export function createApiClient({ baseUrl, getToken, onSignedOut }: ApiClientOpt
   }
 
   return {
+    photoUrl: (photo) => `${baseUrl}/photos${photo}`,
     signInOptions: (signal) =>
       request('/auth/options', signInOptionsSchema, signal ? { signal } : {}),
     login: (body) => request('/auth/login', sessionSchema, { method: 'POST', body }),

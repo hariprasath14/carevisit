@@ -11,13 +11,13 @@ import {
   type When,
 } from '../lib/board';
 import { useMessage } from '../lib/message';
-import { Avatar } from './Avatar';
-import { ClientDoor } from './ClientDoor';
+import { Avatar, ClientPicture } from './Avatar';
+import { WithStatus } from './StatusBadge';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const NAME_WIDTH = 160;
-const HOUR_WIDTH = 104;
+const HOUR_WIDTH = 110;
 
 /** Names stay in view when the hours scroll. The extra space covers the edge of the page. */
 const nameCell =
@@ -171,7 +171,7 @@ function VisitBlock(props: VisitBlockProps) {
       }}
       aria-pressed={isOpen}
       aria-label={`${visit.client.name}, ${clock(start)} to ${clock(end)}, ${statusNames[look]}`}
-      className={`absolute inset-y-2 z-[1] flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-[14px] border-[1.5px] pr-0.5 pl-1.5 text-left leading-tight transition hover:z-[2] hover:-translate-y-px hover:shadow-[0_6px_16px_-8px_#19192259] aria-pressed:border-2 aria-pressed:border-solid aria-pressed:border-ink ${
+      className={`absolute inset-y-2 z-[1] flex cursor-pointer items-center gap-2 overflow-hidden rounded-[14px] border-[1.5px] pr-0.5 pl-1.5 text-left leading-tight transition hover:z-[2] hover:-translate-y-px hover:shadow-[0_6px_16px_-8px_#19192259] aria-pressed:border-2 aria-pressed:border-solid aria-pressed:border-ink ${
         looks[look]
       } ${isNews ? 'animate-news' : ''}`}
       style={{ left: `calc(${left}% + 2px)`, width: `calc(${right - left}% - 4px)` }}
@@ -179,7 +179,9 @@ function VisitBlock(props: VisitBlockProps) {
       {look === 'in_progress' ? (
         <i className="absolute inset-y-0 left-0 bg-[#dfddff]" style={{ width: `${passed}%` }} />
       ) : null}
-      <ClientDoor visit={visit} className="h-[34px] w-[25px] rounded-[7px]" />
+      <WithStatus status={look}>
+        <ClientPicture client={visit.client} className="size-[30px] rounded-[9px]" />
+      </WithStatus>
       <div className="relative whitespace-nowrap">
         <b className="block text-sm font-semibold">{firstName(visit.client.name)}</b>
         <span className="text-[13px]">{shortStatus(visit, timeZone, now)}</span>

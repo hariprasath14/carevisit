@@ -1,10 +1,9 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useCallback, useState } from 'react';
-import { doorPaletteFor, MAP_TILES, type VisitCheck, type VisitDetail } from '@carevisit/shared';
+import { MAP_TILES, type VisitCheck, type VisitDetail } from '@carevisit/shared';
 import { distanceText, firstName } from '../lib/board';
-import { Avatar } from './Avatar';
-import { Door } from './Door';
+import { Avatar, ClientPicture } from './Avatar';
 import { MAP_CREDIT, MapPin } from './MapPin';
 
 const brand = '#5b5bff';
@@ -89,15 +88,11 @@ export default function PlaceMap({ visit, check }: PlaceMapProps) {
       {map ? (
         <>
           <MapPin map={map} lat={home.lat} lng={home.lng}>
-            {/* A door stands on its point, unless it would cover the distance. */}
+            {/* The client stands on their point, unless it would cover the distance. */}
             <span
               className={`absolute -translate-x-1/2 ${apart ? '-translate-y-1/2' : '-translate-y-full'}`}
             >
-              <Door
-                palette={doorPaletteFor(client.id)}
-                open={false}
-                className="h-[42px] w-8 rounded-[9px] ring-[3px] ring-white"
-              />
+              <ClientPicture client={client} className="size-10 rounded-xl ring-[3px] ring-white" />
               <span className={`${label} ${hereIsAbove ? below : above}`}>
                 {firstName(client.name)}’s home
               </span>

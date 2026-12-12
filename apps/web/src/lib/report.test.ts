@@ -75,7 +75,7 @@ it('names a bar for a day or an hour', () => {
 
 it('says why a client got less care', () => {
   const one = {
-    client: { id: 'c', name: 'Clara Boyd', address: '9 Birch Lane' },
+    client: { id: 'c', name: 'Clara Boyd', address: '9 Birch Lane', photo: null },
     plannedMinutes: 120,
     minutes: 60,
     missed: 0,

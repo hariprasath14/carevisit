@@ -7,7 +7,7 @@ export const coordinators = ['Nina Brooks', 'Karen Wells'];
 /** The account that opens from "Open the demo agency". */
 export const demoOfficeEmail = 'nina.brooks@example.com';
 
-/** The photos are in `apps/web/public`. They only decorate the demo and do not show these people. */
+/** The photos are in `apps/api/photos`. They only decorate the demo and do not show these people. */
 export const caregivers: { name: string; language: SpokenLanguage; photo?: string }[] = [
   { name: 'Priya Raman', language: 'ta-IN', photo: '/caregivers/priya-raman.jpg' },
   { name: 'Anita Sharma', language: 'hi-IN' },
@@ -34,6 +34,7 @@ interface DemoClient {
   north: number;
   east: number;
   goodToKnow?: string;
+  photo?: string;
 }
 
 // The first three are close together, so a real check-in can be tried on foot.
@@ -45,6 +46,7 @@ export const clients: DemoClient[] = [
     service: 'personal_care',
     north: 160,
     east: -210,
+    photo: '/clients/robert-johnson.jpg',
     goodToKnow: 'Knock loudly, Robert is hard of hearing. Keep Biscuit the cat inside.',
   },
   {
@@ -64,6 +66,7 @@ export const clients: DemoClient[] = [
   { name: 'Rosa Diaz', address: '131 Cedar Road', service: 'meal_help', north: 1200, east: -200 },
   {
     name: 'George Miller',
+    photo: '/clients/george-miller.jpg',
     address: '77 Elm Court',
     service: 'personal_care',
     north: 360,

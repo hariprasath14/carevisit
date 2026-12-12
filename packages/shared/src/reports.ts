@@ -228,7 +228,7 @@ const storySchema = z.object({
 
 /** Response of GET /clients/:id. */
 export const clientStorySchema = storySchema.extend({
-  client: clientSchema,
+  client: clientSchema.extend({ goodToKnow: z.string().nullable() }),
   /** Who visited in the last four weeks, the most often first. */
   caregivers: z.object({ caregiver: caregiverSchema, visits: z.number() }).array(),
   /** The newest saved notes. */

@@ -31,6 +31,8 @@
 
 /* For a part of the page that scrolls by itself. */
 @utility part-scroll {
+  /* Keeps the words for screen readers inside, so they cannot stretch the page. */
+  position: relative;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -55,7 +57,7 @@
 .leaflet-container {
   font: inherit;
 }
-/* A quieter map, so the doors stand out. */
+/* A quieter map, so the pictures stand out. */
 .leaflet-tile-pane {
   filter: saturate(0.45) brightness(1.06);
 }

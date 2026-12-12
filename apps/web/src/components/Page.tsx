@@ -31,7 +31,7 @@ interface PageContentProps {
 /** The rest of a `Page`. In a very low window it keeps some height, and then the page scrolls. */
 export const PageContent = ({ isOld, className = '', children }: PageContentProps) => (
   <div
-    className={`part-scroll -mx-6 -mb-7 min-h-[320px] flex-1 px-6 pb-7 lg:-mx-9 lg:px-9 ${
+    className={`part-scroll -mx-6 -mb-7 min-h-[220px] flex-1 px-6 pb-7 lg:-mx-9 lg:px-9 ${
       isOld ? 'opacity-50' : ''
     } ${className}`}
   >

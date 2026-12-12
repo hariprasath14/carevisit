@@ -144,6 +144,8 @@ model Client {
   careTasks    Json          @map("care_tasks")
   /// Shown to the caregiver before the visit.
   goodToKnow   String?       @map("good_to_know")
+  /// A file in `photos`, such as /clients/name.jpg. Without one the apps show the initials.
+  photo        String?
   createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
 
   agency Agency  @relation(fields: [agencyId], references: [id], onDelete: Restrict)
@@ -160,7 +162,7 @@ model Caregiver {
   phone             String
   /// Language spoken in voice notes, such as ta-IN. Separate from the app language.
   preferredLanguage String   @map("preferred_language")
-  /// Where the dashboard finds the photo. Without one it shows the initials.
+  /// A file in `photos`, such as /caregivers/name.jpg. Without one the apps show the initials.
   photo             String?
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 

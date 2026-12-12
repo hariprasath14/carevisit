@@ -223,7 +223,9 @@ describe('visit records', () => {
 
   it('download as JSON with the same records', async () => {
     const list = await nina.records(period);
-    const file: unknown = JSON.parse(await (await nina.recordsFile(period, 'json')).text());
+    const text = await (await nina.recordsFile(period, 'json')).text();
+    expect(text).not.toContain('photo');
+    const file: unknown = JSON.parse(text);
     expect(file).toMatchObject({
       agency: 'Sunrise Home Care',
       timeZone,

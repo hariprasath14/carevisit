@@ -9,6 +9,7 @@ export * from './health';
 export * from './house';
 export * from './map';
 export * from './notes';
+export * from './pictures';
 export * from './reports';
 export * from './review';
 export * from './session';

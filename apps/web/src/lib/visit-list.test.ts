@@ -18,7 +18,7 @@ const now = Date.parse(at(13, '09:40'));
 function visit(client: string, day: number, changes: Partial<ListedVisit> = {}): ListedVisit {
   return {
     id: `${client} ${day}`,
-    client: { id: client, name: client, address: '9 Birch Lane', lat: 13, lng: 80 },
+    client: { id: client, name: client, address: '9 Birch Lane', photo: null, lat: 13, lng: 80 },
     caregiver: { id: 'priya', name: 'Priya Raman', phone: '(555) 010-0140', photo: null },
     serviceType: 'personal_care',
     scheduledStart: at(day, '09:15'),

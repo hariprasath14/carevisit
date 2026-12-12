@@ -65,10 +65,12 @@ Other files to read when they matter:
 
 ## Design
 - White background, Instrument Sans (with Anek Tamil and Anek Devanagari on the phone). Plain, short words.
-- Colours come from `packages/shared/src/theme.ts`. Use the brand colour `#5b5bff` only for main buttons, selected items, the recorder, the location dot and the tick of a saved check.
-- Each client is a drawn front door. Colours come from `doorPaletteFor(clientId)` and the number from the address. The door opens at check-in. Never store or guess a person's skin, hair or clothes.
+- Colours come from `packages/shared/src/theme.ts`. Use the brand colour `#5b5bff` only for main buttons, selected items, the recorder, the location dot, the tick of a saved check and the main bars in reports (visits on time, hours worked, records ready).
+- A client is a photo, or initials when there is none, in a square with round corners (`ClientPicture` in each app). A caregiver is the same in a circle (`Avatar`). Colours behind the initials come from `tintFor(id)`. Never store or guess a person's skin, hair or clothes.
+- The front door is for the logo, the sign-in screen, the large picture on the phone and the top of a client's side panel on the dashboard, with the client's picture in front (`ClientTop`; caregivers get `CaregiverTop`; on the phone, `LargeClientPicture` right below the door). It is open while the caregiver is there. Its colours come from `doorPaletteFor(clientId)` and the number from the address. Do not use it as a client's picture in a list.
+- The database keeps only a file name such as `/clients/robert-johnson.jpg`. The files are in `apps/api/photos`, the API serves them to anyone at `/photos`, and both apps load them with `api.photoUrl`. Use only free stock photos, credit them in the README, and never put photos in an export file.
 - Use the shared parts before making new ones: `Button`, `Field` and `House` in each app's `src/components`. The sign-in house is drawn once, in `packages/shared/src/house.ts`, and the client's door once, in `packages/shared/src/door-scene.ts` (`FrontDoor` on the phone).
-- On the dashboard, take a visit's status from `lookOf` (cards, counts and panel must agree) and show it with `StatusBadge`, whose shapes differ as well as the colours. Clients are doors (`ClientDoor`); caregivers are a photo or initials in a circle (`Avatar`). Demo photos are in `apps/web/public/caregivers`. No photos of clients.
+- On the dashboard, take a visit's status from `lookOf` (cards, counts and panel must agree) and show it with `StatusBadge`, whose shapes differ as well as the colours. `WithStatus` puts the badge on a picture.
 - Phone: three tabs (Today, Schedule, You), one screen per visit, and panels that slide up from the bottom.
 - Dashboard: four pages (Today, Needs review, Visits, Reports) and one visit panel shared by all of them.
 - Few icons, no emojis, few animations, and respect reduced-motion settings.
@@ -121,8 +123,8 @@ A home care aide checks in at the client's door by GPS, speaks the visit note in
 Every table also has `agency_id`, including those that do not list it below.
 - **agencies:** id, name, time_zone (IANA).
 - **users:** id, agency_id, email, password_hash, role (`caregiver` | `coordinator`), caregiver_id (nullable).
-- **clients:** id, agency_id, name, address, lat, lng, fence_radius_m (default 150), service_types (text[]), care_tasks (JSONB list).
-- **caregivers:** id, agency_id, name, phone, preferred_language (`ta-IN`, `hi-IN`, `es-US`, `tl-PH`, `en-US`).
+- **clients:** id, agency_id, name, address, lat, lng, fence_radius_m (default 150), service_types (text[]), care_tasks (JSONB list), good_to_know (nullable), photo (nullable).
+- **caregivers:** id, agency_id, name, phone, preferred_language (`ta-IN`, `hi-IN`, `es-US`, `tl-PH`, `en-US`), photo (nullable).
 - **visits:** id, agency_id, client_id, caregiver_id, service_type, scheduled_start, scheduled_end, status, checked_in_at, checked_out_at.
 - **visit_events:** id, visit_id, type (`check_in` | `check_out`), lat, lng, accuracy_m, distance_m, inside_fence, device_time, server_time, reason_code, reason_comment.
 - **visit_tasks:** id, visit_id, task_key, label, done, done_at.

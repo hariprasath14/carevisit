@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express, { type ErrorRequestHandler, type Express } from 'express';
 import helmet from 'helmet';
@@ -23,6 +24,9 @@ interface AppOptions {
   notes: NoteIntake;
   checkHealth: () => Promise<Health>;
 }
+
+/** Pictures of the made-up people. Anyone may load them, because a picture cannot send a token. */
+const PHOTOS = fileURLToPath(new URL('../photos', import.meta.url));
 
 /** Errors Express makes itself for a bad request, such as broken JSON. */
 const isBadRequest = (error: unknown): error is Error & { status: number } =>
@@ -65,6 +69,12 @@ export function createApp({
     }
   });
 
+  app.use(
+    '/photos',
+    // The dashboard is on another address, and Helmet would keep the pictures from it.
+    helmet.crossOriginResourcePolicy({ policy: 'cross-origin' }),
+    express.static(PHOTOS, { maxAge: '1 day' }),
+  );
   app.use(authRoutes(db, tokens, { demoSignIn }));
   app.use(visitRoutes(db, tokens));
   app.use(noteRoutes(db, tokens, notes));

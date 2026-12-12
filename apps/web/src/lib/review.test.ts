@@ -25,6 +25,7 @@ const visit = (changes: Partial<VisitDetail>): VisitDetail => ({
     id: 'arthur',
     name: 'Arthur Bell',
     address: '9 Birch Lane',
+    photo: null,
     lat: 13,
     lng: 80,
     fenceRadiusM: 150,

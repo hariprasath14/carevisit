@@ -36,9 +36,7 @@ export const DayTable = ({ visits, timeZone, now, onOpen }: DayTableProps) => (
             }}
           >
             <Cell>
-              <ClientName client={visit.client} isOpen={visit.status === 'in_progress'}>
-                {visit.client.address}
-              </ClientName>
+              <ClientName client={visit.client}>{visit.client.address}</ClientName>
             </Cell>
             <Cell>
               <CaregiverName caregiver={visit.caregiver} />

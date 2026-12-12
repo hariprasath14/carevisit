@@ -185,7 +185,9 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | Node version | Node 24, because Node 20 has reached end of life |
 | Environments | Local and dev only; dev is also the public demo |
 | Dev server | Always-on Lightsail, so there is no wake-up delay |
-| Status on the board (approved 12 December 2026) | A badge on each client's door, with the same badges beside the counts; caregivers as a photo or initials in a circle; clients stay as doors, with no photos |
+| Status on the board (approved 12 December 2026) | A badge on each client's picture, with the same badges beside the counts |
+| Pictures of people (approved 13 December 2026) | Clients are a photo in a rounded square, caregivers a photo in a circle, and both show initials when there is no photo. Twenty doors in different colours were too hard to remember. Only free stock photos |
+| Side panel (approved 13 December 2026) | The client's front door at the top as a background, their picture in front of it and the name below, as on the phone. Caregivers have a plain light purple background. Its buttons use the main colour. The phone's Today and visit screens have the same picture in front of the door |
 | Live updates | The dashboard asks for fresh data every 10 seconds. Instant updates with Socket.IO can be added later without rebuilding the board |
 | Visit status | Worked out on each read, so no job runs every minute |
 | Queue | pg-boss, which uses our Postgres, so Redis is not needed. First used for voice notes (step 9) |
@@ -212,7 +214,7 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | `agency_id` | Added to every table |
 | App language | Phone app in English, Tamil and Hindi first; the dashboard stays in English |
 | Review screen | Shows the note in the caregiver's language first, with the English version below; needs one more AI output per note |
-| Design style (approved) | White background; each client is drawn as a front door with its own colours, and the door opens at check-in; `#5B5BFF` only for main buttons, selected items, the recorder and the location dot |
+| Design style (approved) | White background; a drawn front door on the sign-in screen, the logo and the phone's large picture, where it opens at check-in; `#5B5BFF` only for main buttons, selected items, the recorder, the location dot and the main bars in reports |
 | Phone app structure (approved) | Three tabs (Today, Schedule, You); one screen per visit; location, reason, recorder and note review slide up from the bottom |
 | Dashboard structure (approved) | Four pages: Today (timeline or map), Needs review (check-in problems and concerns), Visits, Reports (overview, hours and visit records); one visit panel opens from Today, Needs review, Visits and the visit records report |
 | Visits page (approved) | A week as a grid of clients or caregivers, or one day as a list. Arrows move by a day or a week. Filters for client, caregiver and status replace the search box |

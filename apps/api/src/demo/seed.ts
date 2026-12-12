@@ -88,6 +88,7 @@ export async function seedDemo(db: Db, options: DemoOptions, reset = false): Pro
           serviceTypes: [client.service],
           careTasks,
           goodToKnow: client.goodToKnow ?? null,
+          photo: client.photo ?? null,
         })),
       });
 

@@ -51,7 +51,7 @@ export function RecordsReport({ filter, timeZone }: { filter: ReportFilter; time
                 </p>
                 <div aria-hidden="true" className="mt-3 mb-2.5 flex h-3.5 gap-0.5">
                   {records.length > 0 ? (
-                    <span className="rounded-[3px] bg-[#85879c]" style={{ flex: records.length }} />
+                    <span className="rounded-[3px] bg-brand" style={{ flex: records.length }} />
                   ) : null}
                   {held.length > 0 ? (
                     <span className="rounded-[3px] bg-[#b97400]" style={{ flex: held.length }} />

@@ -8,8 +8,8 @@ import {
   type VisitDetail,
 } from '@carevisit/shared';
 import { ApproveForm } from '../components/ApproveForm';
+import { ClientPicture } from '../components/Avatar';
 import { Button } from '../components/Button';
-import { ClientDoor } from '../components/ClientDoor';
 import { ConcernReview } from '../components/ConcernReview';
 import { FrontDoor } from '../components/FrontDoor';
 import { LoadProblem } from '../components/LoadProblem';
@@ -19,8 +19,17 @@ import {
   ReviewFact,
   ReviewSection,
 } from '../components/ReviewParts';
+import { WithStatus } from '../components/StatusBadge';
 import { TimesPicture } from '../components/TimesPicture';
-import { dayName, distanceText, firstName, reasonNames, serviceNames, timeIn } from '../lib/board';
+import {
+  dayName,
+  distanceText,
+  firstName,
+  lookOf,
+  reasonNames,
+  serviceNames,
+  timeIn,
+} from '../lib/board';
 import { say } from '../lib/message';
 import {
   checkToShow,
@@ -188,7 +197,9 @@ const Row = ({ item: { key, visit }, line, isShown, onSelect }: RowProps) => (
     }}
     className="flex w-full cursor-pointer items-center gap-3.5 rounded-2xl px-3 py-[11px] text-left hover:bg-[#fafafb] focus-visible:-outline-offset-3 aria-pressed:bg-fill"
   >
-    <ClientDoor visit={visit} className="h-12 w-9 rounded-[9px]" />
+    <WithStatus status={lookOf(visit)}>
+      <ClientPicture client={visit.client} className="size-11 rounded-[13px]" />
+    </WithStatus>
     <span className="min-w-0">
       <span className="block font-semibold">{visit.client.name}</span>
       <span className="block text-sm text-soft">{line}</span>

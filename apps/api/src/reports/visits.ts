@@ -115,6 +115,7 @@ export const toClient = ({ client }: ReportRow) => ({
   id: client.id,
   name: client.name,
   address: client.address,
+  photo: client.photo,
 });
 
 export const toCaregiver = ({ caregiver }: ReportRow) => ({
@@ -161,7 +162,7 @@ export async function listPeople(db: Db, { agencyId }: SignedInUser): Promise<Pe
     orderBy: [{ name: 'asc' as const }, { id: 'asc' as const }],
   };
   const [clients, caregivers] = await Promise.all([
-    db.client.findMany({ ...byName, select: { id: true, name: true, address: true } }),
+    db.client.findMany({ ...byName, select: { id: true, name: true, address: true, photo: true } }),
     db.caregiver.findMany({ ...byName, select: { id: true, name: true, photo: true } }),
   ]);
   return { clients, caregivers };

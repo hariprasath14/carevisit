@@ -158,9 +158,11 @@ export function recordsJson(
     timeZone: agency.timeZone,
     from,
     to,
-    records: records.map(({ caregiver: { id, name }, ...record }) => ({
+    // Pictures are only for our own apps.
+    records: records.map(({ client, caregiver, ...record }) => ({
       ...record,
-      caregiver: { id, name },
+      client: { id: client.id, name: client.name, address: client.address },
+      caregiver: { id: caregiver.id, name: caregiver.name },
     })),
   };
   return `${JSON.stringify(file, null, 2)}\n`;

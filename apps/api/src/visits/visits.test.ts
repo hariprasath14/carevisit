@@ -110,6 +110,8 @@ describe('the office board', () => {
     });
     expect(clara?.caregiver.phone).toMatch(/555/);
     expect(clara?.caregiver.photo).toBeNull();
+    expect(clara?.client.photo).toBeNull();
+    expect(robert?.client.photo).toBe('/clients/robert-johnson.jpg');
     expect(robert?.caregiver.photo).toBe('/caregivers/priya-raman.jpg');
   });
 

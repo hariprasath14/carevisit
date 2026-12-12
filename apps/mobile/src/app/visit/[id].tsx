@@ -4,6 +4,7 @@ import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clockIn, colors, type VisitDetail } from '@carevisit/shared';
 import { CheckSheet } from '../../components/CheckSheet';
+import { LargeClientPicture } from '../../components/ClientPicture';
 import { FrontDoor } from '../../components/FrontDoor';
 import { Icon } from '../../components/Icon';
 import { LoadState } from '../../components/LoadState';
@@ -24,6 +25,7 @@ import { firstName, useKnownVisit, useVisit } from '../../lib/visits';
 
 /** How far the white sheet covers the bottom of the picture. */
 const OVERLAP = 30;
+const DOOR_HEIGHT = 360;
 
 /** Opens the phone's maps app, or its website, with the way to the client's door. */
 function openDirections({ lat, lng }: VisitDetail['client']): void {
@@ -49,6 +51,7 @@ export default function VisitScreen() {
   const voiceNote = useVoiceNote(id, Boolean(visit?.checkedInAt));
   // The summary shows only right after checking out on this page.
   const [wasUnderWay, setWasUnderWay] = useState(false);
+  const [isPastDoor, setIsPastDoor] = useState(false);
   if (underWay && !wasUnderWay) setWasUnderWay(true);
   const justFinished = wasUnderWay && Boolean(visit?.checkedOutAt);
 
@@ -60,18 +63,23 @@ export default function VisitScreen() {
           <RefreshControl {...refresh} tintColor={colors.ink} colors={[colors.ink]} />
         }
         contentContainerStyle={styles.page}
+        scrollEventThrottle={32}
+        onScroll={({ nativeEvent }) => {
+          setIsPastDoor(nativeEvent.contentOffset.y > DOOR_HEIGHT - OVERLAP);
+        }}
       >
         {summary ? (
           <FrontDoor
             client={summary.client}
             width={width}
-            height={360 + insets.top}
+            height={DOOR_HEIGHT + insets.top}
             open={underWay}
           />
         ) : (
           <View style={{ height: 70 + insets.top + OVERLAP }} />
         )}
-        <View style={[styles.sheet, { paddingBottom: 40 }]}>
+        <View style={[styles.sheet, { paddingTop: summary ? 0 : 26, paddingBottom: 40 }]}>
+          {summary ? <LargeClientPicture client={summary.client} style={styles.client} /> : null}
           {visit && justFinished ? (
             <Summary visit={visit} timeZone={timeZone} voiceNote={voiceNote} />
           ) : visit ? (
@@ -108,6 +116,8 @@ export default function VisitScreen() {
         />
       ) : null}
       {visit && voiceNote.isOpen ? <VoiceNoteSheet visit={visit} voiceNote={voiceNote} /> : null}
+      {/* Keeps the words that scroll by away from the clock. */}
+      {isPastDoor ? <View style={[styles.clock, { height: insets.top }]} /> : null}
       <Pressable
         role="button"
         accessibilityLabel={words.back}
@@ -237,9 +247,9 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: OVERLAP,
     borderTopRightRadius: OVERLAP,
     paddingHorizontal: GUTTER,
-    paddingTop: 26,
     backgroundColor: colors.white,
   },
+  clock: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.white },
   back: {
     position: 'absolute',
     left: 18,
@@ -250,6 +260,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.white,
   },
+  client: { marginBottom: 8 },
   name: { fontSize: 30, lineHeight: 37, letterSpacing: -0.4 },
   longName: { fontSize: 27, lineHeight: 37 },
   line: { fontSize: 17, color: colors.soft, marginTop: 4 },

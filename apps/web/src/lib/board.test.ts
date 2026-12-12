@@ -18,7 +18,14 @@ const at = (time: string) => new Date(`2026-12-12T${time}:00+05:30`).toISOString
 function visit(client: string, caregiver: string, changes: Partial<BoardVisit> = {}): BoardVisit {
   return {
     id: client,
-    client: { id: client, name: `${client} Lee`, address: '9 Birch Lane', lat: 13, lng: 80 },
+    client: {
+      id: client,
+      name: `${client} Lee`,
+      address: '9 Birch Lane',
+      photo: null,
+      lat: 13,
+      lng: 80,
+    },
     caregiver: { id: caregiver, name: `${caregiver} Kim`, phone: '(555) 010-0140', photo: null },
     serviceType: 'personal_care',
     scheduledStart: at('09:15'),

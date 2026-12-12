@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { VisitStatus } from '@carevisit/shared';
 
 const badges: Record<VisitStatus, { colour: string; mark: string }> = {
@@ -38,3 +39,23 @@ export function StatusBadge({ status, className = '' }: StatusBadgeProps) {
     </span>
   );
 }
+
+interface WithStatusProps {
+  status: VisitStatus;
+  /** The size of the badge. */
+  className?: string;
+  children: ReactNode;
+}
+
+/** A person's picture with the visit's status on its corner. A visit to come has no badge. */
+export const WithStatus = ({ status, className = '', children }: WithStatusProps) => (
+  <span className="relative block flex-none">
+    {children}
+    {status === 'scheduled' ? null : (
+      <StatusBadge
+        status={status}
+        className={`absolute -right-[5px] -bottom-[5px] ring-2 ring-white ${className}`}
+      />
+    )}
+  </span>
+);

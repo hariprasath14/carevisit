@@ -3,8 +3,9 @@ import 'leaflet/dist/leaflet.css';
 import { useCallback, useState } from 'react';
 import { MAP_TILES, type BoardVisit, type VisitStatus } from '@carevisit/shared';
 import { firstName, lookOf, statusNames } from '../lib/board';
-import { ClientDoor } from './ClientDoor';
+import { ClientPicture } from './Avatar';
 import { MAP_CREDIT, MapPin } from './MapPin';
+import { WithStatus } from './StatusBadge';
 
 const rings: Record<VisitStatus, string> = {
   done: 'ring-[3px] ring-white',
@@ -29,7 +30,7 @@ export default function BoardMap({ visits, openId, onOpen }: BoardMapProps) {
     (box: HTMLDivElement) => {
       const made = L.map(box, { maxZoom: 19 });
       made.attributionControl.setPrefix(false).setPosition('bottomleft');
-      // A door stands above its point, so it needs more room at the top.
+      // A picture stands above its point, so it needs more room at the top.
       made.fitBounds(everyone, {
         paddingTopLeft: [50, 90],
         paddingBottomRight: [50, 30],
@@ -67,10 +68,12 @@ export default function BoardMap({ visits, openId, onOpen }: BoardMapProps) {
                   aria-label={`${client.name}, ${statusNames[lookOf(visit)]}`}
                   className="group absolute flex -translate-x-1/2 -translate-y-full cursor-pointer flex-col items-center gap-1.5 font-sans"
                 >
-                  <ClientDoor
-                    visit={visit}
-                    className={`h-[42px] w-8 rounded-[9px] ${rings[lookOf(visit)]}`}
-                  />
+                  <WithStatus status={lookOf(visit)}>
+                    <ClientPicture
+                      client={client}
+                      className={`size-10 rounded-xl ${rings[lookOf(visit)]}`}
+                    />
+                  </WithStatus>
                   <span className="rounded-full bg-white px-[9px] py-px text-[13px] font-semibold whitespace-nowrap text-ink group-aria-pressed:bg-ink group-aria-pressed:text-white">
                     {firstName(client.name)}
                   </span>

@@ -8,10 +8,9 @@ import {
 import { countText, dayColumn, firstName, lookOf, statusNames, timeIn } from '../lib/board';
 import type { Person } from '../lib/open-person';
 import { issueText, timesText, troubleText, weekGrid, type RowKind } from '../lib/visit-list';
-import { Avatar } from './Avatar';
-import { ClientDoor } from './ClientDoor';
-import { StatusBadge } from './StatusBadge';
-import { Cell, ClientPicture, Head, RowButton, Table } from './Table';
+import { Avatar, ClientPicture } from './Avatar';
+import { WithStatus } from './StatusBadge';
+import { Cell, Head, RowButton, Table } from './Table';
 
 const fills: Record<VisitStatus, string> = {
   done: 'hover:bg-fill',
@@ -74,7 +73,11 @@ export function WeekGrid(props: WeekGridProps) {
                   props.onOpenPerson({ kind: rows, id: person.id });
                 }}
               >
-                {'photo' in person ? <Avatar person={person} /> : <ClientPicture id={person.id} />}
+                {'address' in person ? (
+                  <ClientPicture client={person} />
+                ) : (
+                  <Avatar person={person} />
+                )}
                 <span className="min-w-0">
                   <b className="block truncate font-semibold">{person.name}</b>
                   <span className="block truncate text-[13px] text-soft">
@@ -128,19 +131,13 @@ function VisitButton({ visit, rows, issue, timeZone, now, onOpen }: VisitButtonP
       }}
       className={`flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl p-1 text-left text-sm leading-tight not-first:mt-0.5 ${fills[look]}`}
     >
-      {rows === 'client' ? (
-        <span className="relative block flex-none">
+      <WithStatus status={look} className="size-[13px]!">
+        {rows === 'client' ? (
           <Avatar person={visit.caregiver} className="size-[27px] text-[10.5px]!" />
-          {look === 'scheduled' ? null : (
-            <StatusBadge
-              status={look}
-              className="absolute -right-[5px] -bottom-[5px] size-[13px]! ring-2 ring-white"
-            />
-          )}
-        </span>
-      ) : (
-        <ClientDoor visit={visit} className="h-8 w-[25px] rounded-md" />
-      )}
+        ) : (
+          <ClientPicture client={visit.client} className="size-[29px] rounded-lg text-[10.5px]!" />
+        )}
+      </WithStatus>
       <span className="min-w-0">
         {timeIn(timeZone, new Date(visit.scheduledStart))}
         <span

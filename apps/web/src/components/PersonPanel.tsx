@@ -14,15 +14,13 @@ import { useOpenPerson, type Person } from '../lib/open-person';
 import { readDays } from '../lib/period';
 import { useNow } from '../lib/use-now';
 import { timesText } from '../lib/visit-list';
-import { Avatar } from './Avatar';
-import { FrontDoor } from './FrontDoor';
+import { Avatar, ClientPicture } from './Avatar';
 import { ListButton } from './ListButton';
 import { EnglishNote } from './NoteSection';
 import { Loaded } from './Page';
-import { Fact, Heading, Small } from './PanelParts';
+import { CaregiverTop, ClientTop, Fact, Heading, Small } from './PanelParts';
 import { SidePanel } from './SidePanel';
 import { StatusBadge } from './StatusBadge';
-import { ClientPicture } from './Table';
 
 /** One client or caregiver, sliding in from the right, with the week the page shows. */
 export function PersonPanel({ timeZone }: { timeZone: string }) {
@@ -76,10 +74,15 @@ function Client({ id, isOpen, ...props }: ContentsProps) {
     <Frame query={query} what="client">
       {(story: ClientStory) => (
         <>
-          <FrontDoor client={story.client} open={false} className="h-[190px] w-full" />
-          <div className="px-6 pt-6 pb-10">
-            <Name name={story.client.name} text={story.client.address} />
+          <ClientTop client={story.client} />
+          <div className="px-6 pb-10">
             <Week story={story} with={story.next?.caregiver.name} {...props} />
+            {story.client.goodToKnow ? (
+              <>
+                <Heading>Good to know</Heading>
+                <p>{story.client.goodToKnow}</p>
+              </>
+            ) : null}
             <Heading>Who visits</Heading>
             <People
               people={story.caregivers.map(({ caregiver, visits }) => ({
@@ -120,15 +123,14 @@ function Caregiver({ id, isOpen, ...props }: ContentsProps) {
     <Frame query={query} what="caregiver">
       {(story: CaregiverStory) => (
         <>
-          <div className="grid h-[190px] place-items-center bg-fill">
-            <Avatar person={story.caregiver} className="size-24 text-[30px]!" />
-          </div>
-          <div className="px-6 pt-6 pb-10">
-            <Name name={story.caregiver.name} text={`Caregiver, ${story.caregiver.phone}`} />
+          <CaregiverTop caregiver={story.caregiver} />
+          <div className="px-6 pb-10">
             <Week story={story} with={story.next?.client.name} {...props}>
-              <Small>
-                {story.last4Weeks.onTime} of {story.last4Weeks.happened} started on time
-              </Small>
+              {story.last4Weeks.happened > 0 ? (
+                <Small>
+                  {story.last4Weeks.onTime} of {story.last4Weeks.happened} started on time
+                </Small>
+              ) : null}
             </Week>
             <Heading>Visits most</Heading>
             <People
@@ -136,7 +138,7 @@ function Caregiver({ id, isOpen, ...props }: ContentsProps) {
                 id: client.id,
                 name: client.name,
                 visits,
-                picture: <ClientPicture id={client.id} />,
+                picture: <ClientPicture client={client} />,
               }))}
               kind="client"
               onOpen={open}
@@ -158,13 +160,6 @@ const Frame: typeof Loaded = ({ query, what, children }) =>
   ) : (
     children(query.data, false)
   );
-
-const Name = ({ name, text }: { name: string; text: string }) => (
-  <>
-    <h2 className="text-[26px] font-semibold tracking-tight">{name}</h2>
-    <p className="mt-1 text-soft">{text}</p>
-  </>
-);
 
 interface WeekProps {
   story: Pick<
