@@ -1,0 +1,159 @@
+# CareVisit: caregiver visit app
+
+A portfolio project. A home care aide checks in at the client's door by GPS, speaks the visit note in their own language, and checks out. The office sees a verified visit with a clean English note, and anything worrying is flagged.
+
+It covers two real needs of US home care agencies:
+1. **Electronic Visit Verification (EVV).** Under the 21st Century Cures Act, Medicaid personal care (since Jan 2020) and home health (since Jan 2023) visits must be verified electronically. Each record must hold six data points: service type, client, date, location, caregiver, and start and end time.
+2. **Voice care notes in the caregiver's language.** About a third of US home care workers are immigrants. The caregiver speaks a short note in Tamil, Hindi, Spanish or Tagalog, and the app produces a structured English note with any change in condition flagged.
+
+The full product spec is below in this file.
+
+Other files to read when they matter:
+- `carevisit-plan.md`: the step-by-step plan, costs and every decision. **Where it differs from this file, the plan wins.**
+- `carevisit-mobile.html` and `carevisit-dashboard.html`: the approved designs. Build the screens to match them.
+- `docs/research.md`: private background research, never committed. Treat it as research, not as the spec. Do not name the company it covers in the code, UI, README or commits.
+
+## Users
+- **Caregiver** on an Android or iOS phone (Expo app).
+- **Coordinator** at the agency office on a laptop (web dashboard).
+
+## Stack
+- **Monorepo:** pnpm workspaces, Node 24, TypeScript 6. Shared versions live in the `catalog` in `pnpm-workspace.yaml`.
+  - `apps/api`: Express + TypeScript, Zod for validation, Prisma for data access, Socket.IO for live updates, pg-boss for background jobs (it uses Postgres, so no Redis).
+  - `apps/web`: React + TypeScript (Vite), Tailwind, TanStack Query, React Router, Leaflet (OpenStreetMap tiles, no API key).
+  - `apps/mobile`: React Native with Expo (managed workflow) + TypeScript, Expo Router, Expo Location, expo-audio, TanStack Query.
+  - `packages/shared`: Zod schemas and types shared by all three apps, plus the approved colours and door palettes.
+- **Database:** Postgres 16 with PostGIS, run locally with Docker Compose (`postgis/postgis` image). JSONB for structured note fields.
+- **Voice and AI:** speech to text through `TRANSCRIBE_PROVIDER=fake|groq|aws`; the English note through a swappable provider (fake or Groq). Both sit behind interfaces, so local work needs no keys.
+- **Online (step 13):** one AWS Lightsail server for the API and worker, Supabase Postgres, S3 for audio, Netlify for the dashboard, GitHub Actions, EAS Android build.
+- Prisma, Socket.IO, pg-boss, Leaflet, Expo Location and expo-audio are added in the step that first uses them.
+
+## Commands (keep this section up to date)
+- `pnpm install`
+- `pnpm db:up` / `pnpm db:down`: start and stop Postgres + PostGIS in Docker. Data is kept.
+- `pnpm dev:api` (port 4000), `pnpm dev:web` (port 5173), `pnpm dev:mobile` (port 8081)
+- `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format`
+- Coming in step 2: `pnpm db:migrate` / `pnpm db:seed` / `pnpm db:reset`
+
+## Rules
+- **The server decides.** The fence check, lateness and visit status are computed on the server. Never trust a verdict sent by the phone. The phone sends raw lat, lng, GPS accuracy and device time only.
+- **Geofence with PostGIS.** Store lat and lng as plain `Float` columns in Prisma. Compute distance and the fence check in SQL with `ST_DWithin` and `ST_Distance` on `geography` points built from `ST_MakePoint(lng, lat)` (longitude first). Use `prisma.$queryRaw` with tagged templates, never string concatenation.
+- **Everything is audited.** Any change a coordinator makes to a visit or event writes an `audit_log` row with before, after, who, why and when.
+- **Validate at the edge.** Every API input goes through a Zod schema from `packages/shared`.
+- **Multi-tenant from day one.** Every table has `agency_id`, and every query filters by the agency of the signed-in user.
+- **Time.** Store all timestamps in UTC (`timestamptz`). Each agency has an IANA time zone for display. Record both device time and server time on events.
+- **Roles.** Two roles: `caregiver` (sees only their own visits) and `coordinator` (sees the whole agency). JWT auth.
+- **Made-up data only.** No real people and no real health information. Demo client addresses come from `DEMO_HOME_LAT` and `DEMO_HOME_LNG` in `.env`, which is never committed.
+- **No compliance claims.** Do not claim HIPAA compliance anywhere in the code, README or UI. Describe the audit trail and role-based access instead.
+- **Own code only.** Write everything fresh for this project. Do not copy code from any employer's codebase.
+- **AI suggests, the caregiver confirms.** Nothing from the AI is final until the caregiver confirms. Keep the original audio and transcript.
+- Keep secrets in `.env` files, never in git. Provide `.env.example` files.
+
+## Design
+- White background, Instrument Sans (with Anek Tamil and Anek Devanagari on the phone). Plain, short words.
+- Colours come from `packages/shared/src/theme.ts`. Use the brand colour `#5b5bff` only for main buttons, selected items, the recorder and the location dot.
+- Each client is a drawn front door. Colours come from `doorPaletteFor(clientId)` and the number from the address. The door opens at check-in. Never store or guess a person's skin, hair or clothes.
+- Phone: three tabs (Today, Schedule, You), one screen per visit, and panels that slide up from the bottom.
+- Dashboard: four pages (Today, Needs review, Visits, Reports) and one visit panel shared by all of them.
+- Few icons, no emojis, few animations, and respect reduced-motion settings.
+- The phone app is in English, Tamil and Hindi. The dashboard is in English.
+
+## Code style
+- TypeScript strict mode everywhere. No `any`.
+- Small, focused modules. Routes call services; services call Prisma.
+- Tests with Vitest for the API (fence logic and status rules first). Use a separate test database.
+- Commit in small steps with clear messages.
+
+---
+
+# Product spec
+
+## The pitch
+A home care aide checks in at the client's door by GPS, speaks the visit note in their own language, and checks out. The office sees a verified visit with a clean English note, and anything worrying is flagged.
+
+## Screens
+
+### Caregiver app (React Native, Expo)
+1. **Sign in:** email and password (seeded demo accounts).
+2. **Today:** the day's visits with time, client, address and status.
+3. **Check in:** sends GPS position, accuracy and device time. The server works out the distance from the client's address. If the caregiver is outside the fence or more than 10 minutes late, the app asks for a reason (reason codes plus an optional comment).
+4. **Tasks:** the client's care tasks to tick (bath, meal, walk, medication reminder).
+5. **Voice note:** tap or hold to record up to 60 seconds in the caregiver's language.
+6. **Review:** the note in the caregiver's own language first, then the English note and the original words. The caregiver can edit anything, then confirms.
+7. **Check out:** the same GPS check, then a visit summary.
+
+### Office dashboard (React web)
+1. **Live board:** map plus list for a chosen date, with statuses scheduled, in progress, late, missed, done and exception. Updates live over Socket.IO.
+2. **Exceptions queue:** outside the fence, late, weak GPS, or no check-out. The coordinator approves or corrects with a reason, and every change is logged.
+3. **Visit detail:** the six EVV data points, ticked tasks, the note in English and the original language, the audio and the edit history.
+4. **Concerns feed:** changes in condition flagged from notes (eating less, a fall, confusion, pain), each with an acknowledge button.
+5. **Export:** EVV records as CSV or JSON in an aggregator-style layout, and a weekly timesheet per caregiver.
+
+## Visit status rules (server)
+- `scheduled`: before start, no check-in.
+- `late`: no check-in and now is more than 10 minutes past the scheduled start.
+- `missed`: no check-in and now is more than 60 minutes past the scheduled start, or the scheduled end has passed.
+- `in_progress`: checked in, not checked out.
+- `done`: checked in and out, with no open exception.
+- `exception`: any open exception on the visit (outside fence, late check-in, weak GPS accuracy over 100 m, missing check-out 30 minutes after scheduled end).
+- An open exception during a visit keeps it `in_progress` with a warning; it becomes `exception` at check-out.
+- When a coordinator resolves an exception, the status is worked out again from the rules above and an audit row is written.
+- Status is recomputed on each event and by a job that runs every minute (late, missed and missing check-out).
+
+## Data model (Postgres)
+Every table also has `agency_id`, including those that do not list it below.
+- **agencies:** id, name, time_zone (IANA).
+- **users:** id, agency_id, email, password_hash, role (`caregiver` | `coordinator`), caregiver_id (nullable).
+- **clients:** id, agency_id, name, address, lat, lng, fence_radius_m (default 150), service_types (text[]), care_tasks (JSONB list).
+- **caregivers:** id, agency_id, name, phone, preferred_language (`ta-IN`, `hi-IN`, `es-US`, `tl-PH`, `en-US`).
+- **visits:** id, agency_id, client_id, caregiver_id, service_type, scheduled_start, scheduled_end, status, checked_in_at, checked_out_at.
+- **visit_events:** id, visit_id, type (`check_in` | `check_out`), lat, lng, accuracy_m, distance_m, inside_fence, device_time, server_time, reason_code, reason_comment.
+- **visit_tasks:** id, visit_id, task_key, label, done, done_at.
+- **exceptions:** id, visit_id, type, status (`open` | `resolved`), created_at, resolved_by, resolved_at, resolution_note.
+- **care_notes:** id, visit_id, audio_key (S3), language, transcript, fields (JSONB), english_note, change_in_condition (bool), model, local_note, status (`draft` | `confirmed`), confirmed_by, confirmed_at.
+- **concerns:** id, agency_id, visit_id, note_id, type, quote, status (`open` | `acknowledged`), acknowledged_by, acknowledged_at, follow_up.
+- **audit_log:** id, agency_id, entity, entity_id, action, before (JSONB), after (JSONB), actor_id, reason, created_at.
+
+## API (Node, REST, JSON)
+- `POST /auth/login`, `GET /me`
+- `GET /caregiver/visits?date=` (caregiver's own visits)
+- `GET /visits/:id`
+- `POST /visits/:id/check-in` and `POST /visits/:id/check-out`: body `{ lat, lng, accuracyM, deviceTime, reasonCode?, reasonComment? }`. The server checks the fence with PostGIS `ST_DWithin` and never trusts the phone's verdict. Returns the event, the distance, whether it was inside the fence, and whether a reason is needed (HTTP 422 with `reasonRequired: true` if a reason is missing).
+- `PATCH /visits/:id/tasks/:taskId`
+- `GET /board?date=` (coordinator), `GET /exceptions?status=open`, `POST /exceptions/:id/resolve` with `{ note, checkedInAt?, checkedOutAt? }` for corrected times
+- `GET /visits/:id/audit`
+- Notes and concerns: `POST /visits/:id/notes/upload-url` (signed S3 upload link), `POST /notes/:id/process` (transcribe and structure), `PATCH /notes/:id`, `POST /notes/:id/confirm`, `GET /concerns`, `POST /concerns/:id/ack`
+- Exports: `GET /exports/evv?from=&to=&format=csv|json`, `GET /timesheets?week=`
+- Socket.IO: coordinators join a room per agency and receive `visit:updated` and `exception:created` events.
+
+## How the AI note works
+1. The app records audio on the phone with expo-audio and uploads it straight to S3 with a signed link.
+2. Amazon Transcribe (batch) turns it into text. The language comes from the caregiver's profile. AWS docs list Tamil (ta-IN), Hindi (hi-IN), Spanish US (es-US) and Tagalog (tl-PH) for batch transcription (checked 11 Dec 2026; check again before building).
+3. The AI provider turns the transcript into a fixed JSON shape: meals, mobility, bathing, mood, medicines_seen_taken, pain, concerns (each with the caregiver's own words quoted), change_in_condition (yes or no, and why), english_note, and the same note in the caregiver's language. Zod validates the shape, with one retry on a bad result.
+4. Prompt rules: use only what was said, leave unknown fields empty, quote the caregiver's words for each concern, and never suggest a diagnosis.
+5. Nothing is final until the caregiver confirms. The original audio and transcript stay for the audit trail.
+6. For local development, put the transcription and AI calls behind interfaces with a fake implementation, so the flow works without AWS or API keys.
+
+## Demo data
+One made-up agency ("Sunrise Home Care"), 2 coordinators, 8 caregivers with a mix of preferred languages, 20 clients and about 40 visits across today and tomorrow. Place 3 demo clients within a few hundred metres of `DEMO_HOME_LAT`/`DEMO_HOME_LNG` from `.env` so a real check-in can be filmed on a phone. Put the rest around a made-up US-looking spread, or near the same point. Seed visits relative to "now" so the board always has scheduled, late, in progress and done visits.
+
+## Demo video (about 2 minutes)
+1. The problem in 15 seconds: agencies must prove every Medicaid home visit, and aides often write notes afterwards in a second language.
+2. Walk to a demo client's spot and check in; the board turns green live.
+3. Record a short note in Tamil; the English fields fill in and "pain in the leg" is flagged.
+4. Check in at the wrong place; it lands in exceptions, the office approves it with a reason, and the history shows the change.
+5. The export shows all six EVV data points.
+
+## Guardrails
+- Made-up people only, no real health information.
+- Don't claim HIPAA compliance; describe the audit trail and role-based access instead.
+- The AI suggests and the caregiver confirms.
+- Faked GPS is a known limit; the server records accuracy and flags weak readings.
+- Real EVV also sends data to state aggregators (such as Sandata or HHAeXchange); this project mocks that with an export.
+
+## Deliverables
+- Working phone app, web dashboard and API, all running locally with one setup guide.
+- Deployed online, with the web dashboard and API reachable from a public link.
+- An Android build anyone can install from a link (EAS).
+- GitHub Actions running lint, typecheck and tests on every push.
+- A README with what it is, an architecture diagram, setup steps, demo logins and screenshots.

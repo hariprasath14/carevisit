@@ -1,0 +1,8 @@
+node_modules
+dist
+.expo
+pnpm-lock.yaml
+docs
+carevisit-*
+CLAUDE.md
+.claude

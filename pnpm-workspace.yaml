@@ -1,0 +1,22 @@
+packages:
+  - apps/*
+  - packages/*
+
+# One version for everything the apps share.
+catalog:
+  '@types/node': ^24.19.5
+  '@types/react': ~19.3.0
+  '@tanstack/react-query': ^5.108.7
+  react: 19.3.0
+  react-dom: 19.3.0
+  typescript: ~6.0.3
+  vitest: ^5.1.2
+  zod: ^4.6.7
+
+# Packages allowed to run a script when they are installed.
+allowBuilds:
+  esbuild: true
+
+# Keep this on the same version as React Native.
+overrides:
+  '@react-native/metro-config': 0.88.2

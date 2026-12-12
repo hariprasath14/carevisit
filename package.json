@@ -1,0 +1,29 @@
+{
+  "name": "carevisit",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev:api": "pnpm --filter @carevisit/api dev",
+    "dev:web": "pnpm --filter @carevisit/web dev",
+    "dev:mobile": "pnpm --filter @carevisit/mobile dev",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "eslint": "^10.0.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "prettier": "^3.10.2",
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.75.0"
+  }
+}

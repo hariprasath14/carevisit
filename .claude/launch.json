@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "api", "runtimeExecutable": "corepack", "runtimeArgs": ["pnpm", "dev:api"], "port": 4000 },
+    { "name": "web", "runtimeExecutable": "corepack", "runtimeArgs": ["pnpm", "dev:web"], "port": 5173 },
+    { "name": "mobile", "runtimeExecutable": "corepack", "runtimeArgs": ["pnpm", "dev:mobile"], "port": 8081 }
+  ]
+}

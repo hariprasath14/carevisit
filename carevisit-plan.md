@@ -1,0 +1,236 @@
+# CareVisit: project plan
+
+Last updated: 12 December 2026
+
+**Contents**
+
+1. [What we are building](#1-what-we-are-building)
+2. [Features](#2-features)
+3. [Tech stack and cost](#3-tech-stack-and-cost)
+4. [Development plan](#4-development-plan)
+5. [Decisions and changes to the spec](#5-decisions-and-changes-to-the-spec)
+6. [Rules to follow](#6-rules-to-follow)
+7. [Still to check](#7-still-to-check)
+
+## 1. What we are building
+
+A home care aide checks in at the client's door by GPS, speaks the visit note in their own language, and checks out. The office sees a verified visit with a clean English note, and anything worrying is flagged.
+
+**Users**
+
+- **Caregiver:** uses the phone app.
+- **Office coordinator:** uses the web dashboard.
+
+### Problem 1: proving the visit happened
+
+US agencies need electronic proof of Medicaid home visits (Electronic Visit Verification, or EVV).
+
+- A normal visit captures all six required data points: service type, client, date, location, caregiver, and start and end time.
+- A check-in at the wrong place or more than 10 minutes late needs a reason and goes to the exceptions queue.
+- With no check-in, a visit becomes late after 10 minutes. It becomes missed after 60 minutes, or once its scheduled end has passed.
+- The office can export the records as CSV or JSON.
+
+### Problem 2: better care notes
+
+Notes are often typed from memory at the end of a shift, sometimes in a second language.
+
+- The caregiver speaks a short note in their own language.
+- AI writes the English note and fills in set fields such as meals, mobility, mood and pain.
+- Concerns are flagged using the caregiver's own words, never with a diagnosis.
+- Nothing is final until the caregiver confirms it.
+
+That language slows down note-taking is our assumption, not a proven fact.
+
+### One visit, start to finish
+
+Example: Priya, a Tamil-speaking caregiver, visits Mr. Johnson from 9:00 to 10:00.
+
+| Time | Priya's phone | Our system | Office screen |
+|---|---|---|---|
+| 8:45 | Sees the visit in Today | Status is `scheduled` | Shows as scheduled |
+| 8:58 | Checks in | Measures 40 m from the address, inside the 150 m fence | Turns in progress |
+| 9:00–9:50 | Ticks bath, meal and walk | Saves each task with its time | Tasks appear in the visit detail |
+| 9:50 | Speaks for 30 seconds in Tamil | Stores the audio; the worker transcribes it and AI drafts the note | Nothing yet |
+| 9:52 | Reviews, edits and confirms | Saves the note; keeps the audio and transcript | "Pain in the leg" appears in the concerns feed |
+| 10:00 | Checks out | Checks GPS again and closes the visit | Turns done |
+
+## 2. Features
+
+Step numbers refer to the [development plan](#4-development-plan).
+
+### Caregiver phone app
+
+| Feature | What it does | Step |
+|---|---|---|
+| App language | Choose English, Tamil or Hindi for buttons, labels, tasks and messages | 3 |
+| Sign in | Opens only their own visits | 3 |
+| Today's visits | Shows time, client, address and status | 4 |
+| Care tasks | Tick bath, meal, walk, medication reminder | 4 |
+| GPS check-in | Checks the location; asks for a reason if outside the fence or late | 5 |
+| GPS check-out | Repeats the location check and shows a visit summary | 5 |
+| Voice note | Records up to 60 seconds in Tamil, Hindi, Spanish, Tagalog or English | 9 |
+| Review and confirm | Shows the note in the caregiver's language first, then the English note and original words, ready to edit | 10 |
+
+### Office web dashboard
+
+| Feature | What it does | Step |
+|---|---|---|
+| Sign in | Opens the whole agency's data | 3 |
+| Live board | Map and list of the day's visits, updating instantly | 7 |
+| Exceptions queue | Wrong location, late, weak GPS or missing check-out; approve or correct with a reason | 8 |
+| Concerns feed | Pain, falls, confusion or eating less, with an acknowledge button | 11 |
+| Visit detail | Six EVV data points, tasks, note, audio and edit history | 12 |
+| EVV export | Visit records as CSV or JSON | 12 |
+| Weekly timesheets | Hours worked per caregiver | 12 |
+
+### Automatic
+
+| Feature | What it does | Step |
+|---|---|---|
+| Visit status | Marks visits late or missed; flags a missing check-out | 6 |
+| Audit history | Records who changed what, when and why | 8 |
+| Speech to English note | Transcribes audio and fills in the note fields | 9 |
+| Concern detection | Flags worrying changes in the caregiver's own words | 9 |
+
+### Not included in the first version
+
+- Sending records to real state EVV systems (the export stands in for this)
+- Working offline
+- Billing, payroll payments and a family portal
+- Screens to add clients or caregivers, or to schedule visits (these come from demo data)
+
+A simple "create visit" form could be added after step 12.
+
+## 3. Tech stack and cost
+
+All costs are estimates, at about ₹93 per US dollar. Paid AWS items include 18% GST.
+
+### By feature
+
+| Feature | Local | Dev server | Dev cost per month |
+|---|---|---|---|
+| Caregiver app | React Native + Expo, in Expo Go | Android APK from EAS | ₹0 |
+| Office dashboard | React + Vite + Tailwind | Netlify | ₹0 |
+| API and login | Node 24 + Express + JWT | Docker on 1 GB Lightsail | About ₹770 |
+| Live board | Socket.IO + Leaflet | Same server | Included |
+| Worker and queue | pg-boss | Same server, separate container | Included |
+| HTTPS | Not needed | Caddy | Included |
+| Database and GPS fence | Postgres 16 + PostGIS in Docker | Supabase free | ₹0 |
+| Audio files | Local folder | AWS S3 | Under ₹10 |
+| Speech to text | Fake, Groq or AWS | Amazon Transcribe | About ₹65 per 100 one-minute notes |
+| English note (AI) | Fake or Groq | Groq free tier | ₹0 within limits |
+| Tests and deployment | Vitest | GitHub Actions | ₹0 for a public repo |
+
+- **Local total:** ₹0, unless the AWS transcription mode is used.
+- **Dev total:** about ₹850 for a full month with 100 voice notes.
+- Lightsail is charged by the hour until the server is **deleted**. Stopping it does not stop the charge.
+
+### Shared tools
+
+TypeScript, pnpm workspaces, Zod, Prisma, TanStack Query, React Router, Expo Router, Expo Location and expo-audio.
+
+### Project structure
+
+```text
+apps/api          API and worker
+apps/web          Office dashboard
+apps/mobile       Caregiver app
+packages/shared   Zod schemas and types used by all the apps
+```
+
+### Web addresses
+
+- Dashboard: `carevisit.hariprasath.co.in`
+- API: `carevisit-api.hariprasath.co.in`
+
+### Transcription modes
+
+One setting, `TRANSCRIBE_PROVIDER`, chooses the mode:
+
+| Mode | What happens | Use it for |
+|---|---|---|
+| `fake` | Returns a prepared transcript; works offline | Daily coding and automated tests |
+| `groq` | Sends the recording to Whisper on Groq | Testing with a real voice for free |
+| `aws` | Uses S3 and Amazon Transcribe | Final checks and the dev server |
+
+## 4. Development plan
+
+Each step is tested before the next one starts. Steps 1–12 need no paid server.
+
+| Step | What we build | Done when |
+|---|---|---|
+| Design (before step 1) | Style, user flows, phone and web layouts, clickable mockup | The mockup is approved |
+| 1. Base setup (built 12 December 2026) | Monorepo, Docker, environment settings, linting, tests, CI | All three apps start locally |
+| 2. Database | All tables, PostGIS, demo data | One command resets and fills the database |
+| 3. Login, roles and app language | Caregiver and coordinator sign-in; English, Tamil and Hindi on the phone | Each role sees only its own data, and the phone app switches language |
+| 4. Today's visits | Visit list and care task checklist | A ticked task is saved |
+| 5. Check-in and check-out | GPS, fence check, reasons for outside or late | A phone checks in at a real location |
+| 6. Visit status | Status rules and the every-minute worker job | Late and missed visits update by themselves |
+| 7. Live board | Map, list and live updates | A phone check-in appears without a refresh |
+| 8. Exceptions and audit | Approve or correct with a reason, full history | Every change shows who, what and why |
+| 9. Voice note | Record, upload, queue, transcribe, English note | A recording becomes a draft note |
+| 10. Review and confirm | Note in the caregiver's language, English version, original transcript, editing | Nothing is final until the caregiver confirms |
+| 11. Concerns feed | Flagged changes, acknowledge button | "Pain in the leg" appears for the office |
+| 12. Visit detail and exports | Six EVV data points, CSV/JSON, timesheets | The export matches the visit |
+| 13. Dev deployment | Lightsail, Supabase, S3, Netlify, domain | The full flow works online |
+| 14. Portfolio finish | APK link, README, architecture diagram, demo video | Anyone can open and try it |
+
+**Needs the project owner:** a real GPS check-in, Tamil test recordings, and the AWS and domain setup.
+
+## 5. Decisions and changes to the spec
+
+| Topic | Decision |
+|---|---|
+| Node version | Node 24, because Node 20 has reached end of life |
+| Environments | Local and dev only; dev is also the public demo |
+| Dev server | Always-on Lightsail, so there is no wake-up delay |
+| Queue | pg-boss, which uses our Postgres, so Redis is not needed |
+| AI for the English note | Groq free tier instead of the Claude API, kept swappable |
+| Open exception during a visit | Stays `in_progress` with a warning badge; becomes `exception` at check-out |
+| Resolving an exception | Recomputes the status instead of always setting `done` |
+| Concerns | Get their own table, for IDs and acknowledgement |
+| Correcting a visit | The resolve request also accepts corrected times |
+| `agency_id` | Added to every table |
+| App language | Phone app in English, Tamil and Hindi first; the dashboard stays in English |
+| Review screen | Shows the note in the caregiver's language first, with the English version below; needs one more AI output per note |
+| Design style (approved) | White background; each client is drawn as a front door with its own colours, and the door opens at check-in; `#5B5BFF` only for main buttons, selected items, the recorder and the location dot |
+| Phone app structure (approved) | Three tabs (Today, Schedule, You); one screen per visit; location, reason, recorder and note review slide up from the bottom |
+| Dashboard structure (approved) | Four pages: Today (timeline or map), Needs review (check-in problems and concerns), Visits, Reports (visit records and timesheets); one visit panel opens from Today, Needs review, Visits and the visit records report |
+| Door pictures | Drawn in code. House number comes from the address; colours and plant are picked from the client ID. No skin, hair or clothes data is collected |
+| Fonts | Instrument Sans (English), Anek Tamil and Anek Devanagari (Hindi) |
+| App and speaking language | Stored separately, so a caregiver can read in one and speak in another |
+
+### Ready for the dev server from the start
+
+- The same Docker images run locally and on dev.
+- Database, storage, AI and web addresses come from environment variables.
+- The same database migrations run in both places.
+- A deployment succeeds only if the new version passes a health check.
+
+## 6. Rules to follow
+
+- The server decides the fence check, lateness and status; the phone sends only raw readings.
+- AI suggests and the caregiver confirms. Keep the original audio and transcript.
+- Every coordinator change is written to the audit log.
+- Each agency sees only its own data.
+- Use made-up people only, with no real health information.
+- Do not claim HIPAA compliance.
+- Use a public place, not a home address, for demo clients on the public site.
+- Limit voice notes per user and per day, to control cost.
+- Keep keys in `.env` files, never in git.
+- Write all code fresh; copy nothing from an employer's codebase.
+
+## 7. Still to check
+
+- [ ] **AWS credits:** the Credits page shows $0. If credits arrive and cover Lightsail, use the 2 GB server with its own Postgres.
+- [ ] **AWS budget alert:** set one at $1 before using a paid service. It warns but does not stop spending.
+- [ ] **Amazon Transcribe:** confirm the Mumbai price; the estimate uses the US rate.
+- [ ] **Groq:** confirm the free limits in the account.
+- [ ] **Netlify:** confirm the plan supports a custom domain. If not, use Cloudflare Pages.
+- [ ] **Tamil accuracy:** compare Groq and AWS on 5–10 recordings.
+- [ ] **Translations:** have a fluent reader check the Tamil and Hindi labels.
+- [x] **Design approval:** phone app (`carevisit-mobile.html`) and dashboard (`carevisit-dashboard.html`) approved on 12 December 2026. `carevisit-design.html` is the old, rejected version.
+- [ ] **Phone door picture (decide later):** suggested change is to replace the person and the cat with a warm hallway, as the dashboard already does.
+- [ ] **Edited notes:** when a caregiver edits the note in their language, regenerate the English version before they confirm.
+- [x] **Project folder:** chosen; the code is in this repository.
+- [ ] **Real phone:** open the app in Expo Go and check that it reaches the API.

@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "CareVisit",
+    "slug": "carevisit",
+    "scheme": "carevisit",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "web": { "output": "single", "bundler": "metro" },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      ["expo-splash-screen", { "backgroundColor": "#ffffff" }]
+    ]
+  }
+}
