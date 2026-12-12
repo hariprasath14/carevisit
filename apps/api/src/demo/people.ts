@@ -7,12 +7,13 @@ export const coordinators = ['Nina Brooks', 'Karen Wells'];
 /** The account that opens from "Open the demo agency". */
 export const demoOfficeEmail = 'nina.brooks@example.com';
 
-export const caregivers: { name: string; language: SpokenLanguage }[] = [
-  { name: 'Priya Raman', language: 'ta-IN' },
+/** The photos are in `apps/web/public`. They only decorate the demo and do not show these people. */
+export const caregivers: { name: string; language: SpokenLanguage; photo?: string }[] = [
+  { name: 'Priya Raman', language: 'ta-IN', photo: '/caregivers/priya-raman.jpg' },
   { name: 'Anita Sharma', language: 'hi-IN' },
   { name: 'Maria Lopez', language: 'es-US' },
   { name: 'Grace Santos', language: 'tl-PH' },
-  { name: 'David Kim', language: 'en-US' },
+  { name: 'David Kim', language: 'en-US', photo: '/caregivers/david-kim.jpg' },
   { name: 'Leela Nair', language: 'ta-IN' },
   { name: 'Elena Torres', language: 'es-US' },
   { name: 'Sunita Rao', language: 'hi-IN' },

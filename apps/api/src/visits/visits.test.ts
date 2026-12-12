@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ApiError, type VisitSummary } from '@carevisit/shared';
+import { addDays, ApiError, todayIn, type ApiClient, type VisitSummary } from '@carevisit/shared';
 import { startTestApi, testPassword, type TestApi } from '../../test/test-app';
 import { testDatabaseUrl } from '../../test/test-db';
 import { createDb } from '../db';
@@ -85,6 +85,58 @@ describe('one visit', () => {
     const visit: VisitSummary = await client.visit(id);
     expect(visit.status).toBe('late');
     await db.visit.update({ where: { id }, data: { scheduledStart, scheduledEnd } });
+  });
+});
+
+describe('the office board', () => {
+  /** Asks for the visit's own day, because close to midnight that may not be today. */
+  const onBoard = async (client: ApiClient, name: string) => {
+    const id = await visitOf(name);
+    const { scheduledStart } = await db.visit.findUniqueOrThrow({ where: { id } });
+    const { visits } = await client.board({ date: todayIn(timeZone, scheduledStart) });
+    return visits.find((visit) => visit.id === id);
+  };
+
+  it('shows where each visit is, who to call and what needs a look', async () => {
+    const { client } = await api.signIn('nina.brooks@example.com');
+    const robert = await onBoard(client, 'Robert Johnson');
+    expect(robert).toMatchObject({ status: 'done', problems: [] });
+    expect(robert?.client.lat).toBeCloseTo(13.0418, 2);
+    const clara = await onBoard(client, 'Clara Boyd');
+    expect(clara).toMatchObject({
+      status: 'in_progress',
+      checkedOutAt: null,
+      problems: ['missing_check_out'],
+    });
+    expect(clara?.caregiver.phone).toMatch(/555/);
+    expect(clara?.caregiver.photo).toBeNull();
+    expect(robert?.caregiver.photo).toBe('/caregivers/priya-raman.jpg');
+  });
+
+  it('notices a forgotten check-out by itself', async () => {
+    const { client } = await api.signIn('nina.brooks@example.com');
+    const id = await visitOf('Ruth Cohen');
+    const problems = async () => (await onBoard(client, 'Ruth Cohen'))?.problems;
+    const { scheduledEnd } = await db.visit.findUniqueOrThrow({ where: { id } });
+
+    expect(await problems()).toEqual([]);
+    await db.visit.update({
+      where: { id },
+      data: { scheduledEnd: new Date(Date.now() - 31 * 60_000) },
+    });
+    expect(await problems()).toEqual(['missing_check_out']);
+    await db.visit.update({ where: { id }, data: { scheduledEnd } });
+  });
+
+  it('shows another day, and only to the office', async () => {
+    const { client } = await api.signIn('nina.brooks@example.com');
+    const tomorrow = addDays((await client.board()).date, 1);
+    const board = await client.board({ date: tomorrow });
+    expect(board.date).toBe(tomorrow);
+    expect(board.visits.every((visit) => visit.status === 'scheduled')).toBe(true);
+
+    const priya = await api.signIn('priya.raman@example.com');
+    expect(await statusOf(priya.client.board())).toBe(403);
   });
 });
 

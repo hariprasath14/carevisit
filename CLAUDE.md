@@ -19,7 +19,7 @@ Other files to read when they matter:
 
 ## Stack
 - **Monorepo:** pnpm workspaces, Node 24, TypeScript 6. Shared versions live in the `catalog` in `pnpm-workspace.yaml`.
-  - `apps/api`: Express + TypeScript, Zod for validation, Prisma for data access, Socket.IO for live updates, pg-boss for background jobs (it uses Postgres, so no Redis).
+  - `apps/api`: Express + TypeScript, Zod for validation, Prisma for data access, pg-boss for the voice note jobs (it uses Postgres, so no Redis). No Socket.IO for now.
   - `apps/web`: React + TypeScript (Vite), Tailwind, TanStack Query, React Router, Leaflet (OpenStreetMap tiles, no API key).
   - `apps/mobile`: React Native with Expo (managed workflow) + TypeScript, Expo Router, Expo Location, expo-audio, TanStack Query.
   - `packages/shared`: Zod schemas and types shared by all three apps, plus the approved colours and door palettes.
@@ -27,7 +27,7 @@ Other files to read when they matter:
 - **Voice and AI:** speech to text through `TRANSCRIBE_PROVIDER=fake|groq|aws`; the English note through a swappable provider (fake or Groq). Both sit behind interfaces, so local work needs no keys.
 - **Online (step 13):** one AWS Lightsail server for the API and worker, Supabase Postgres, S3 for audio, Netlify for the dashboard, GitHub Actions, EAS Android build.
 - Prisma 7 is in use (stay on 7; version 8 is not stable yet). Its client is generated into `apps/api/src/generated` on install.
-- Socket.IO, pg-boss, Leaflet, Expo Location and expo-audio are added in the step that first uses them.
+- pg-boss and expo-audio are added in the step that first uses them.
 
 ## Commands (keep this section up to date)
 - `pnpm install`
@@ -46,9 +46,10 @@ Other files to read when they matter:
 - **Time.** Store all timestamps in UTC (`timestamptz`). Each agency has an IANA time zone for display. Record both device time and server time on events.
 - **Sign-in.** Routes use `requireUser`, then `requireRole`. The token holds only the user ID; role and agency are read from the database each time. Scope visit queries with `visitsFor(user)`; someone else's visit answers 404. Both apps call the API only through `createApiClient` in `packages/shared`.
 - **Demo entry.** `POST /auth/demo` opens the made-up agency without a password. It works only when `DEMO_SIGN_IN` is on, and only for the demo office account.
-- **Visit status when reading.** Send visits through `toSummary`, which works the status out fresh with `visitStatus`. Do not send the stored status.
+- **Visit status when reading.** Send visits through `toSummary`, which works the status out fresh with `visitStatus`. Do not send the stored status. The office board and the visit answer use `toBoardVisit`, which also adds open problems, including a check-out missing 30 minutes after the planned end.
 - **Check-in and check-out.** Both go through `checkVisit` in `apps/api/src/visits/check.ts`, which locks the visit. Check-in opens 60 minutes before the planned start and closes at the planned end (`checkInWindow` in `packages/shared`). Sending the same check again returns the saved one. On the phone, `useCheck` runs the steps and `CheckSheet` shows them. Read the location only during a check. A reason is sent with the position it was asked about, not a new one.
 - **Map on the phone.** The check-in and check-out panel shows one real map (`AreaMap`, laid out by `fitMap` in `packages/shared`) from "Finding you" to "Checked in". It uses OpenStreetMap tiles, so keep the credit visible and load only the tiles on screen. Load them with `useMapTiles`, never straight from `Image`: on Android that does not send the app's own User-Agent, and the map is blocked. The drawing (`AerialView`) is the backup.
+- **Dashboard board.** `TodayPage` shows `Timeline` or `BoardMap` (Leaflet, loaded only when opened). The words and rules are in `apps/web/src/lib/board.ts`, with tests. Any page opens the shared `VisitPanel` with `useOpenVisit`, which keeps the visit in the page address. Use `say` for short messages.
 - **Care tasks.** Only the visit's own caregiver can tick a task, and only between check-in and check-out. The check is part of the database update.
 - **Phone words.** Every word on the phone comes from `apps/mobile/src/i18n/strings.ts`, in all three languages. Use the app's own `Text` component, which picks the right font. Task names are translated by key; a task without a translation shows the office's own words.
 - **Roles.** Two roles: `caregiver` (sees only their own visits) and `coordinator` (sees the whole agency). JWT auth.
@@ -63,6 +64,7 @@ Other files to read when they matter:
 - Colours come from `packages/shared/src/theme.ts`. Use the brand colour `#5b5bff` only for main buttons, selected items, the recorder, the location dot and the tick of a saved check.
 - Each client is a drawn front door. Colours come from `doorPaletteFor(clientId)` and the number from the address. The door opens at check-in. Never store or guess a person's skin, hair or clothes.
 - Use the shared parts before making new ones: `Button`, `Field` and `House` in each app's `src/components`. The sign-in house is drawn once, in `packages/shared/src/house.ts`, and the client's door once, in `packages/shared/src/door-scene.ts` (`FrontDoor` on the phone).
+- On the dashboard, take a visit's status from `lookOf` (cards, counts and panel must agree) and show it with `StatusBadge`, whose shapes differ as well as the colours. Clients are doors (`ClientDoor`); caregivers are a photo or initials in a circle (`Avatar`). Demo photos are in `apps/web/public/caregivers`. No photos of clients.
 - Phone: three tabs (Today, Schedule, You), one screen per visit, and panels that slide up from the bottom.
 - Dashboard: four pages (Today, Needs review, Visits, Reports) and one visit panel shared by all of them.
 - Few icons, no emojis, few animations, and respect reduced-motion settings.
@@ -93,7 +95,7 @@ A home care aide checks in at the client's door by GPS, speaks the visit note in
 7. **Check out:** the same GPS check, then a visit summary.
 
 ### Office dashboard (React web)
-1. **Live board:** map plus list for a chosen date, with statuses scheduled, in progress, late, missed, done and exception. Updates live over Socket.IO.
+1. **Live board:** map plus list for a chosen date, with statuses scheduled, in progress, late, missed, done and exception. The page asks for fresh data every 10 seconds.
 2. **Exceptions queue:** outside the fence, late, weak GPS, or no check-out. The coordinator approves or corrects with a reason, and every change is logged.
 3. **Visit detail:** the six EVV data points, ticked tasks, the note in English and the original language, the audio and the edit history.
 4. **Concerns feed:** changes in condition flagged from notes (eating less, a fall, confusion, pain), each with an acknowledge button.
@@ -108,7 +110,7 @@ A home care aide checks in at the client's door by GPS, speaks the visit note in
 - `exception`: any open exception on the visit (outside fence, late check-in, weak GPS accuracy over 100 m, missing check-out 30 minutes after scheduled end).
 - An open exception during a visit keeps it `in_progress` with a warning; it becomes `exception` at check-out.
 - When a coordinator resolves an exception, the status is worked out again from the rules above and an audit row is written.
-- Status is recomputed on each event and by a job that runs every minute (late, missed and missing check-out).
+- Status is worked out each time visits are read (late, missed and missing check-out), so no job runs every minute.
 
 ## Data model (Postgres)
 Every table also has `agency_id`, including those that do not list it below.
@@ -134,7 +136,7 @@ Every table also has `agency_id`, including those that do not list it below.
 - `GET /visits/:id/audit`
 - Notes and concerns: `POST /visits/:id/notes/upload-url` (signed S3 upload link), `POST /notes/:id/process` (transcribe and structure), `PATCH /notes/:id`, `POST /notes/:id/confirm`, `GET /concerns`, `POST /concerns/:id/ack`
 - Exports: `GET /exports/evv?from=&to=&format=csv|json`, `GET /timesheets?week=`
-- Socket.IO: coordinators join a room per agency and receive `visit:updated` and `exception:created` events.
+- Live updates: the dashboard asks `GET /board` again every 10 seconds. Socket.IO may come later.
 
 ## How the AI note works
 1. The app records audio on the phone with expo-audio and uploads it straight to S3 with a signed link.

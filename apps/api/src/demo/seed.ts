@@ -95,6 +95,7 @@ export async function seedDemo(db: Db, options: DemoOptions, reset = false): Pro
           name: caregiver.name,
           phone: `(555) 010-01${40 + i}`,
           preferredLanguage: caregiver.language,
+          photo: caregiver.photo ?? null,
         })),
       });
 

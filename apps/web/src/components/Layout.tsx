@@ -3,6 +3,8 @@ import { NavLink, Outlet } from 'react-router';
 import { signOut } from '../lib/session';
 import { Icon, type IconName } from './Icon';
 import { Logo } from './Logo';
+import { Message } from './Message';
+import { VisitPanel } from './VisitPanel';
 
 const links: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: 'Today', icon: 'today' },
@@ -54,6 +56,8 @@ export function Layout({ user }: { user: CurrentUser }) {
       <main className="overflow-auto px-6 py-7 lg:px-9">
         <Outlet />
       </main>
+      <VisitPanel timeZone={user.agency.timeZone} />
+      <Message />
     </div>
   );
 }

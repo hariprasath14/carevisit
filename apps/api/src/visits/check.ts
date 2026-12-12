@@ -12,7 +12,7 @@ import { HttpError } from '../http-error';
 import { getVisit } from './detail';
 import { measureFence } from './fence';
 import { visitsFor } from './list';
-import { LATE_AFTER_MIN, visitStatus } from './status';
+import { isCheckOutMissing, LATE_AFTER_MIN, visitStatus } from './status';
 
 const MINUTE = 60_000;
 /** A reading less exact than this is flagged for the office. */
@@ -69,6 +69,8 @@ export async function checkVisit(
     if (!fence.insideFence) found.push('outside_fence');
     if (late) found.push('late_check_in');
     if (input.accuracyM > WEAK_GPS_M) found.push('weak_gps');
+    // The office saw it as forgotten, so it stays for review when it comes after all.
+    if (type === 'check_out' && isCheckOutMissing(visit, now)) found.push('missing_check_out');
     const alreadyOpen = visit.exceptions.map((one) => one.type);
     await tx.visitException.createMany({
       data: found

@@ -17,9 +17,11 @@ import {
   type UpdateMe,
 } from './session';
 import {
+  boardSchema,
   visitDetailSchema,
   visitListSchema,
   visitTaskSchema,
+  type Board,
   type VisitDetail,
   type VisitList,
   type VisitTask,
@@ -90,8 +92,8 @@ export interface ApiClient {
   /** Both throw an ApiError that `reasonNeeded` can read when the caregiver must say why. */
   checkIn: (visitId: string, body: CheckInput) => Promise<CheckResult>;
   checkOut: (visitId: string, body: CheckInput) => Promise<CheckResult>;
-  /** The whole agency's visits today. Office only. */
-  board: (signal?: AbortSignal) => Promise<VisitList>;
+  /** The whole agency's visits on one day. Office only. Leave the date out for today. */
+  board: (options?: { date?: string; signal?: AbortSignal }) => Promise<Board>;
 }
 
 /** The one place both apps talk to the API. Every answer is checked before it is used. */
@@ -149,6 +151,7 @@ export function createApiClient({ baseUrl, getToken, onSignedOut }: ApiClientOpt
       request(`/visits/${visitId}/check-in`, checkResultSchema, { method: 'POST', body }),
     checkOut: (visitId, body) =>
       request(`/visits/${visitId}/check-out`, checkResultSchema, { method: 'POST', body }),
-    board: (signal) => request('/board', visitListSchema, signal ? { signal } : {}),
+    board: ({ date, signal } = {}) =>
+      request(`/board${date ? `?date=${date}` : ''}`, boardSchema, signal ? { signal } : {}),
   };
 }

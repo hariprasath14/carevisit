@@ -1,0 +1,220 @@
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { todayIn, type VisitCheck, type VisitDetail } from '@carevisit/shared';
+import { api } from '../lib/api';
+import {
+  dayName,
+  distanceText,
+  firstName,
+  lookOf,
+  minutesLate,
+  problemName,
+  reasonNames,
+  REFRESH_MS,
+  serviceNames,
+  statusNames,
+  timeIn,
+} from '../lib/board';
+import { say } from '../lib/message';
+import { useOpenVisit } from '../lib/open-visit';
+import { useNow } from '../lib/use-now';
+import { Button } from './Button';
+import { FrontDoor } from './FrontDoor';
+import { Icon } from './Icon';
+import { LoadProblem } from './LoadProblem';
+import { StatusBadge } from './StatusBadge';
+
+/** One visit, sliding in from the right. Every page shares it. */
+export function VisitPanel({ timeZone }: { timeZone: string }) {
+  const { visitId, close } = useOpenVisit();
+  const isOpen = visitId !== null;
+  // Keeps the visit in view while the panel slides away.
+  const [shownId, setShownId] = useState(visitId);
+  if (visitId && visitId !== shownId) setShownId(visitId);
+
+  const visit = useQuery({
+    queryKey: ['visit', shownId],
+    queryFn: ({ signal }) => api.visit(shownId ?? '', signal),
+    enabled: isOpen,
+    refetchInterval: REFRESH_MS,
+  });
+
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    const before = document.activeElement;
+    closeButton.current?.focus({ preventScroll: true });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeButton.current?.click();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      if (before instanceof HTMLElement) before.focus({ preventScroll: true });
+    };
+  }, [isOpen]);
+
+  return (
+    <aside
+      aria-label="Visit details"
+      inert={!isOpen}
+      className={`fixed inset-y-0 right-0 z-20 w-[min(440px,100vw)] overflow-y-auto bg-white [scrollbar-color:#cfcfd8_transparent] [scrollbar-width:thin] shadow-[-24px_0_60px_-30px_#19192255] duration-350 ease-out ${
+        isOpen
+          ? 'transition-[translate]'
+          : 'invisible translate-x-full transition-[translate,visibility]'
+      }`}
+    >
+      <button
+        ref={closeButton}
+        type="button"
+        onClick={close}
+        aria-label="Close visit"
+        className="absolute top-4 right-4 z-10 grid size-[42px] cursor-pointer place-items-center rounded-full bg-white"
+      >
+        <Icon name="close" />
+      </button>
+      {visit.data ? (
+        <Contents key={visit.data.id} visit={visit.data} timeZone={timeZone} />
+      ) : (
+        <div className="px-6 pt-24 text-soft">
+          {visit.isError ? (
+            <LoadProblem
+              error={visit.error}
+              text="This visit could not be loaded."
+              onRetry={() => void visit.refetch()}
+            />
+          ) : (
+            <p>Loading the visit</p>
+          )}
+        </div>
+      )}
+    </aside>
+  );
+}
+
+function Contents({ visit, timeZone }: { visit: VisitDetail; timeZone: string }) {
+  const { client, caregiver, checkedInAt, checkedOutAt, problems, status } = visit;
+  const now = useNow();
+  const time = (value: string) => timeIn(timeZone, new Date(value));
+  const name = firstName(caregiver.name);
+  const left = checkedOutAt
+    ? time(checkedOutAt)
+    : problems.includes('missing_check_out')
+      ? 'not recorded'
+      : 'now';
+
+  return (
+    <>
+      <FrontDoor client={client} open={status === 'in_progress'} className="h-[190px] w-full" />
+      <div className="px-6 pt-6 pb-10">
+        <h2 className="text-[26px] font-semibold tracking-tight">{client.name}</h2>
+        <p className="mt-1 text-soft">{client.address}</p>
+
+        {problems.map((type) => (
+          <p
+            key={type}
+            className="mt-4 rounded-2xl bg-review-fill px-[18px] py-3.5 font-medium text-review"
+          >
+            {problemName(type, visit)}
+          </p>
+        ))}
+        {status === 'late' || status === 'missed' ? (
+          <div className="mt-4 flex items-center justify-between gap-3.5 rounded-2xl bg-alert-fill py-3 pr-3.5 pl-[18px] font-medium text-alert">
+            <span>
+              {status === 'late'
+                ? `${name} is ${minutesLate(visit, now)} min late`
+                : `${name} never checked in`}
+            </span>
+            <Button
+              look="dark"
+              onClick={() => {
+                say(`${caregiver.name}: ${caregiver.phone}`);
+              }}
+            >
+              Call {name}
+            </Button>
+          </div>
+        ) : null}
+
+        <Heading>Visit record</Heading>
+        <dl>
+          <Fact name="Status">
+            <span className="inline-flex items-center gap-2">
+              <StatusBadge status={lookOf(visit)} />
+              {statusNames[lookOf(visit)]}
+            </span>
+          </Fact>
+          <Fact name="Service">{serviceNames[visit.serviceType]}</Fact>
+          <Fact name="Caregiver">
+            {caregiver.name}
+            <Small>{caregiver.phone}</Small>
+          </Fact>
+          <Fact name="Date">{dayName(todayIn(timeZone, new Date(visit.scheduledStart)))}</Fact>
+          <Fact name="Planned">
+            {time(visit.scheduledStart)} – {time(visit.scheduledEnd)}
+          </Fact>
+          <Fact name="Actual">
+            {checkedInAt ? `${time(checkedInAt)} – ${left}` : 'Not checked in'}
+          </Fact>
+          {visit.checks.map((check) => (
+            <Fact key={check.type} name={check.type === 'check_in' ? 'Check-in' : 'Check-out'}>
+              <CheckPlace check={check} caregiver={name} />
+            </Fact>
+          ))}
+        </dl>
+
+        {visit.tasks.length > 0 ? (
+          <>
+            <Heading>Tasks</Heading>
+            <ul>
+              {visit.tasks.map(({ id, label, done }) => (
+                <li
+                  key={id}
+                  className={`flex items-center gap-[11px] py-[5px] ${
+                    done ? '' : 'text-soft [&_svg]:text-[#c9c9d1]'
+                  }`}
+                >
+                  <Icon name={done ? 'done' : 'open'} size={20} />
+                  {label}
+                  <span className="sr-only">{done ? ', done' : ', not done'}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+const Heading = ({ children }: { children: ReactNode }) => (
+  <h3 className="mt-7 mb-2 text-base font-semibold">{children}</h3>
+);
+
+const Small = ({ children }: { children: ReactNode }) => (
+  <span className="block text-soft">{children}</span>
+);
+
+const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
+  <div className="grid grid-cols-[112px_minmax(0,1fr)] border-t border-hair py-[11px]">
+    <dt className="text-soft">{name}</dt>
+    <dd>{children}</dd>
+  </div>
+);
+
+/** Where the caregiver was, and why if they had to say. */
+function CheckPlace({ check, caregiver }: { check: VisitCheck; caregiver: string }) {
+  const { distanceM, accuracyM, reasonCode, reasonComment } = check;
+  const said = reasonComment || (reasonCode ? reasonNames[reasonCode] : null);
+  return (
+    <>
+      {distanceText(distanceM)} from the door
+      <Small>GPS was right to within {distanceText(accuracyM)}</Small>
+      {said ? (
+        <Small>
+          {caregiver} said: “{said}”
+        </Small>
+      ) : null}
+    </>
+  );
+}

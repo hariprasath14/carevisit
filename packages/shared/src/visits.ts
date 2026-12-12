@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { serviceTypeSchema, visitStatusSchema } from './enums';
+import {
+  exceptionTypeSchema,
+  reasonCodeSchema,
+  serviceTypeSchema,
+  visitStatusSchema,
+} from './enums';
 
 /** Query of every "visits on one day" request. Leave the date out for today. */
 export const visitDaySchema = z.object({ date: z.iso.date().optional() });
@@ -16,6 +21,21 @@ export const visitSummarySchema = z.object({
 });
 export type VisitSummary = z.infer<typeof visitSummarySchema>;
 
+/** One visit on the office's board. */
+export const boardVisitSchema = visitSummarySchema.extend({
+  client: visitSummarySchema.shape.client.extend({ lat: z.number(), lng: z.number() }),
+  caregiver: visitSummarySchema.shape.caregiver.extend({
+    phone: z.string(),
+    /** Where the dashboard finds the photo, if there is one. */
+    photo: z.string().nullable(),
+  }),
+  checkedInAt: z.iso.datetime().nullable(),
+  checkedOutAt: z.iso.datetime().nullable(),
+  /** What the office still has to look at. */
+  problems: exceptionTypeSchema.array(),
+});
+export type BoardVisit = z.infer<typeof boardVisitSchema>;
+
 /** One task on a visit's list. */
 export const visitTaskSchema = z.object({
   id: z.uuid(),
@@ -25,20 +45,28 @@ export const visitTaskSchema = z.object({
 });
 export type VisitTask = z.infer<typeof visitTaskSchema>;
 
+/** What was measured at a check-in or check-out, and why if the caregiver had to say. */
+export const visitCheckSchema = z.object({
+  type: z.enum(['check_in', 'check_out']),
+  distanceM: z.number(),
+  insideFence: z.boolean(),
+  accuracyM: z.number(),
+  reasonCode: reasonCodeSchema.nullable(),
+  reasonComment: z.string().nullable(),
+});
+export type VisitCheck = z.infer<typeof visitCheckSchema>;
+
 /** Response of GET /visits/:id. */
-export const visitDetailSchema = visitSummarySchema.extend({
-  client: visitSummarySchema.shape.client.extend({
-    lat: z.number(),
-    lng: z.number(),
+export const visitDetailSchema = boardVisitSchema.extend({
+  client: boardVisitSchema.shape.client.extend({
     /** A check-in counts within this distance of the door. The server decides. */
     fenceRadiusM: z.number(),
     /** What to know before knocking, in the office's own words. */
     goodToKnow: z.string().nullable(),
   }),
-  checkedInAt: z.iso.datetime().nullable(),
-  checkedOutAt: z.iso.datetime().nullable(),
   /** True when the caregiver had to tell the office why, at check-in or check-out. */
   reasonSent: z.boolean(),
+  checks: visitCheckSchema.array(),
   tasks: visitTaskSchema.array(),
 });
 export type VisitDetail = z.infer<typeof visitDetailSchema>;
@@ -46,6 +74,10 @@ export type VisitDetail = z.infer<typeof visitDetailSchema>;
 /** Body of PATCH /visits/:id/tasks/:taskId. The response is the saved task. */
 export const updateTaskSchema = z.object({ done: z.boolean() });
 
-/** Response of GET /caregiver/visits and GET /board. */
+/** Response of GET /caregiver/visits. */
 export const visitListSchema = z.object({ date: z.iso.date(), visits: visitSummarySchema.array() });
 export type VisitList = z.infer<typeof visitListSchema>;
+
+/** Response of GET /board. */
+export const boardSchema = z.object({ date: z.iso.date(), visits: boardVisitSchema.array() });
+export type Board = z.infer<typeof boardSchema>;

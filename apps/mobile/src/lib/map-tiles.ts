@@ -1,9 +1,8 @@
 import { useQueries } from '@tanstack/react-query';
 import { Platform } from 'react-native';
-import type { MapTile } from '@carevisit/shared';
+import { MAP_TILES, type MapTile } from '@carevisit/shared';
 
-const TILES =
-  process.env.EXPO_PUBLIC_MAP_TILES_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILES = process.env.EXPO_PUBLIC_MAP_TILES_URL || MAP_TILES;
 /** OpenStreetMap asks every app to say what it is. A browser does that by itself. */
 const headers = Platform.OS === 'web' ? undefined : { 'User-Agent': 'home-care-visit-app/1.0' };
 

@@ -3,7 +3,7 @@ import type { SignedInUser } from '../auth/users';
 import type { Db } from '../db';
 import type { VisitTask as TaskRow } from '../generated/prisma/client';
 import { HttpError } from '../http-error';
-import { summaryDetails, toSummary, visitsFor } from './list';
+import { summaryDetails, toBoardVisit, visitsFor } from './list';
 
 const toTask = (task: TaskRow): VisitTask => ({
   id: task.id,
@@ -24,18 +24,24 @@ export async function getVisit(
     include: {
       ...summaryDetails,
       tasks: { orderBy: { position: 'asc' } },
-      events: { select: { reasonCode: true } },
+      events: { orderBy: { serverTime: 'asc' } },
     },
   });
   if (!visit) throw new HttpError(404, 'This visit was not found');
-  const summary = toSummary(visit, now);
-  const { lat, lng, fenceRadiusM, goodToKnow } = visit.client;
+  const details = toBoardVisit(visit, now);
+  const { fenceRadiusM, goodToKnow } = visit.client;
   return {
-    ...summary,
-    client: { ...summary.client, lat, lng, fenceRadiusM, goodToKnow },
-    checkedInAt: visit.checkedInAt?.toISOString() ?? null,
-    checkedOutAt: visit.checkedOutAt?.toISOString() ?? null,
+    ...details,
+    client: { ...details.client, fenceRadiusM, goodToKnow },
     reasonSent: visit.events.some((event) => event.reasonCode !== null),
+    checks: visit.events.map((event) => ({
+      type: event.type,
+      distanceM: event.distanceM,
+      insideFence: event.insideFence,
+      accuracyM: event.accuracyM,
+      reasonCode: event.reasonCode,
+      reasonComment: event.reasonComment,
+    })),
     tasks: visit.tasks.map(toTask),
   };
 }

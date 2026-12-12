@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { visitStatus, type VisitTimes } from './status';
+import { isCheckOutMissing, visitStatus, type VisitTimes } from './status';
 
 const at = (time: string) => new Date(`2026-12-12T${time}:00Z`);
 const visit = (changes: Partial<VisitTimes> = {}): VisitTimes => ({
@@ -24,6 +24,20 @@ describe('visitStatus before check-in', () => {
 
   it('is missed once a short visit has ended', () => {
     expect(visitStatus(visit({ scheduledEnd: at('09:30') }), at('09:31'))).toBe('missed');
+  });
+});
+
+describe('a forgotten check-out', () => {
+  const there = visit({ checkedInAt: at('09:00') });
+
+  it('is noticed 30 minutes after the planned end', () => {
+    expect(isCheckOutMissing(there, at('11:30'))).toBe(false);
+    expect(isCheckOutMissing(there, at('11:31'))).toBe(true);
+  });
+
+  it('needs a check-in, and ends with the check-out', () => {
+    expect(isCheckOutMissing(visit(), at('12:00'))).toBe(false);
+    expect(isCheckOutMissing({ ...there, checkedOutAt: at('11:50') }, at('12:00'))).toBe(false);
   });
 });
 

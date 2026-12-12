@@ -40,6 +40,9 @@ interface FitMapInput {
   height: number;
 }
 
+/** Free map pictures. Always show the OpenStreetMap credit with them. */
+export const MAP_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
 const TILE = 256;
 const EARTH_AROUND_M = 40_075_017;
 /** Room around the points, so a pin is never cut off. */

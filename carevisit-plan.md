@@ -77,7 +77,7 @@ Step numbers refer to the [development plan](#4-development-plan).
 | Feature | What it does | Step |
 |---|---|---|
 | Sign in | Opens the whole agency's data | 3 |
-| Live board | Map and list of the day's visits, updating instantly | 7 |
+| Live board | Map and timeline of the day's visits, with fresh data every 10 seconds | 7 |
 | Exceptions queue | Wrong location, late, weak GPS or missing check-out; approve or correct with a reason | 8 |
 | Concerns feed | Pain, falls, confusion or eating less, with an acknowledge button | 11 |
 | Visit detail | Six EVV data points, tasks, note, audio and edit history | 12 |
@@ -88,7 +88,7 @@ Step numbers refer to the [development plan](#4-development-plan).
 
 | Feature | What it does | Step |
 |---|---|---|
-| Visit status | Marks visits late or missed; flags a missing check-out | 6 |
+| Visit status | Marks visits late or missed; flags a missing check-out | 5 and 7 |
 | Audit history | Records who changed what, when and why | 8 |
 | Speech to English note | Transcribes audio and fills in the note fields | 9 |
 | Concern detection | Flags worrying changes in the caregiver's own words | 9 |
@@ -113,7 +113,7 @@ All costs are estimates, at about ₹93 per US dollar. Paid AWS items include 18
 | Caregiver app | React Native + Expo, in Expo Go | Android APK from EAS | ₹0 |
 | Office dashboard | React + Vite + Tailwind | Netlify | ₹0 |
 | API and login | Node 24 + Express + JWT | Docker on 1 GB Lightsail | About ₹770 |
-| Live board | Socket.IO + Leaflet | Same server | Included |
+| Live board | Leaflet map; the page asks the server every 10 seconds | Same server | Included |
 | Worker and queue | pg-boss | Same server, separate container | Included |
 | HTTPS | Not needed | Caddy | Included |
 | Database and GPS fence | Postgres 16 + PostGIS in Docker | Supabase free | ₹0 |
@@ -166,8 +166,8 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | 3. Login, roles and app language (built 12 December 2026) | Caregiver and coordinator sign-in; English, Tamil and Hindi on the phone | Each role sees only its own data, and the phone app switches language |
 | 4. Today's visits (built 12 December 2026) | Visit list and care task checklist | A ticked task is saved |
 | 5. Check-in and check-out (done 12 December 2026, checked on a real phone) | GPS, fence check, reasons for outside or late | A phone checks in at a real location |
-| 6. Visit status | Status rules and the every-minute worker job | Late and missed visits update by themselves |
-| 7. Live board | Map, list and live updates | A phone check-in appears without a refresh |
+| 6. Visit status | No longer a step of its own: the server works out late, missed and missing check-outs each time visits are read | Covered by steps 5 and 7 |
+| 7. Live board (built 12 December 2026) | Timeline, map, visit panel and a 10-second check for news | A phone check-in appears without a refresh |
 | 8. Exceptions and audit | Approve or correct with a reason, full history | Every change shows who, what and why |
 | 9. Voice note | Record, upload, queue, transcribe, English note | A recording becomes a draft note |
 | 10. Review and confirm | Note in the caregiver's language, English version, original transcript, editing | Nothing is final until the caregiver confirms |
@@ -185,7 +185,10 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 | Node version | Node 24, because Node 20 has reached end of life |
 | Environments | Local and dev only; dev is also the public demo |
 | Dev server | Always-on Lightsail, so there is no wake-up delay |
-| Queue | pg-boss, which uses our Postgres, so Redis is not needed |
+| Status on the board (approved 12 December 2026) | A badge on each client's door, with the same badges beside the counts; caregivers as a photo or initials in a circle; clients stay as doors, with no photos |
+| Live updates | The dashboard asks for fresh data every 10 seconds. Instant updates with Socket.IO can be added later without rebuilding the board |
+| Visit status | Worked out on each read, so no job runs every minute |
+| Queue | pg-boss, which uses our Postgres, so Redis is not needed. First used for voice notes (step 9) |
 | AI for the English note | Groq free tier instead of the Claude API, kept swappable |
 | Open exception during a visit | Stays `in_progress` with a warning badge; becomes `exception` at check-out |
 | Resolving an exception | Recomputes the status instead of always setting `done` |

@@ -7,7 +7,7 @@ import type { Db } from '../db';
 import { parseInput } from '../http-error';
 import { checkVisit } from './check';
 import { getVisit, setTask } from './detail';
-import { listVisits } from './list';
+import { getBoard, listVisits } from './list';
 
 const visitParams = z.object({ id: z.uuid() });
 const taskParams = visitParams.extend({ taskId: z.uuid() });
@@ -23,7 +23,7 @@ export function visitRoutes(db: Db, tokens: Tokens): Router {
 
   router.get('/board', signedIn, requireRole('coordinator'), async (req, res) => {
     const { date } = parseInput(visitDaySchema, req.query);
-    res.json(await listVisits(db, signedInUser(res), date));
+    res.json(await getBoard(db, signedInUser(res), date));
   });
 
   router.get('/visits/:id', signedIn, async (req, res) => {

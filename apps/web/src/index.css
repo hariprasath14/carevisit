@@ -16,6 +16,16 @@
   --color-alert-fill: #ffe3da;
   --color-review: #7d4b00;
   --color-review-fill: #fff0d6;
+  --animate-news: news 1.6s ease-out;
+  @keyframes news {
+    0%,
+    40% {
+      box-shadow: 0 0 0 6px #5b5bff55;
+    }
+    100% {
+      box-shadow: 0 0 0 14px #5b5bff00;
+    }
+  }
 }
 
 @layer base {
@@ -30,6 +40,21 @@
     outline: 3px solid var(--color-brand);
     outline-offset: 2px;
   }
+}
+
+/* Pins on the map. Leaflet turns clicks off for them; the button inside takes them. */
+.leaflet-container {
+  font: inherit;
+}
+/* A quieter map, so the doors stand out. */
+.leaflet-tile-pane {
+  filter: saturate(0.45) brightness(1.06);
+}
+.map-pin button {
+  pointer-events: auto;
+}
+.map-pin:hover {
+  z-index: 20000 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

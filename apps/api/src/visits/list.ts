@@ -1,8 +1,15 @@
-import { todayIn, type VisitList, type VisitSummary } from '@carevisit/shared';
+import {
+  todayIn,
+  type Board,
+  type BoardVisit,
+  type ExceptionType,
+  type VisitList,
+  type VisitSummary,
+} from '@carevisit/shared';
 import type { SignedInUser } from '../auth/users';
 import type { Db } from '../db';
 import type { Prisma } from '../generated/prisma/client';
-import { visitStatus } from './status';
+import { isCheckOutMissing, visitStatus } from './status';
 
 /** The visits a person may see: a caregiver only their own, the office the whole agency. */
 export function visitsFor(user: SignedInUser): Prisma.VisitWhereInput {
@@ -14,14 +21,17 @@ export function visitsFor(user: SignedInUser): Prisma.VisitWhereInput {
 export const summaryDetails = {
   client: true,
   caregiver: true,
-  exceptions: { where: { status: 'open' }, select: { id: true }, take: 1 },
+  exceptions: {
+    where: { status: 'open' },
+    select: { type: true },
+    orderBy: { createdAt: 'asc' },
+  },
 } satisfies Prisma.VisitInclude;
 
-/** Works the status out fresh, so a late visit shows as late even before the next job runs. */
-export function toSummary(
-  visit: Prisma.VisitGetPayload<{ include: typeof summaryDetails }>,
-  now: Date,
-): VisitSummary {
+type VisitRow = Prisma.VisitGetPayload<{ include: typeof summaryDetails }>;
+
+/** Works the status out fresh, so a late visit shows as late without anything being saved. */
+export function toSummary(visit: VisitRow, now: Date): VisitSummary {
   const { client, caregiver, exceptions } = visit;
   return {
     id: visit.id,
@@ -31,6 +41,26 @@ export function toSummary(
     scheduledStart: visit.scheduledStart.toISOString(),
     scheduledEnd: visit.scheduledEnd.toISOString(),
     status: visitStatus({ ...visit, hasOpenException: exceptions.length > 0 }, now),
+  };
+}
+
+/** Adds where the visit is, who to call and what needs a look. */
+export function toBoardVisit(visit: VisitRow, now: Date): BoardVisit {
+  const summary = toSummary(visit, now);
+  const problems = new Set<ExceptionType>(visit.exceptions.map(({ type }) => type));
+  // Worked out on each read, so no job has to run every minute.
+  if (isCheckOutMissing(visit, now)) problems.add('missing_check_out');
+  return {
+    ...summary,
+    client: { ...summary.client, lat: visit.client.lat, lng: visit.client.lng },
+    caregiver: {
+      ...summary.caregiver,
+      phone: visit.caregiver.phone,
+      photo: visit.caregiver.photo,
+    },
+    checkedInAt: visit.checkedInAt?.toISOString() ?? null,
+    checkedOutAt: visit.checkedOutAt?.toISOString() ?? null,
+    problems: [...problems],
   };
 }
 
@@ -44,19 +74,39 @@ async function dayRange(db: Db, date: string, timeZone: string): Promise<{ from:
   return range;
 }
 
+/** The visits this person may see that start on one day, today if no date is given. */
+async function visitsOn(db: Db, user: SignedInUser, now: Date, wantedDate?: string) {
+  const { timeZone } = user.agency;
+  const date = wantedDate ?? todayIn(timeZone, now);
+  const { from, to } = await dayRange(db, date, timeZone);
+  return {
+    date,
+    query: {
+      where: { ...visitsFor(user), scheduledStart: { gte: from, lt: to } },
+      orderBy: [{ scheduledStart: 'asc' }, { id: 'asc' }],
+    } satisfies Prisma.VisitFindManyArgs,
+  };
+}
+
 export async function listVisits(
   db: Db,
   user: SignedInUser,
   wantedDate?: string,
   now = new Date(),
 ): Promise<VisitList> {
-  const { timeZone } = user.agency;
-  const date = wantedDate ?? todayIn(timeZone, now);
-  const { from, to } = await dayRange(db, date, timeZone);
-  const visits = await db.visit.findMany({
-    where: { ...visitsFor(user), scheduledStart: { gte: from, lt: to } },
-    include: summaryDetails,
-    orderBy: [{ scheduledStart: 'asc' }, { id: 'asc' }],
-  });
+  const { date, query } = await visitsOn(db, user, now, wantedDate);
+  const visits = await db.visit.findMany({ ...query, include: summaryDetails });
   return { date, visits: visits.map((visit) => toSummary(visit, now)) };
+}
+
+/** The office's view of a day. */
+export async function getBoard(
+  db: Db,
+  user: SignedInUser,
+  wantedDate?: string,
+  now = new Date(),
+): Promise<Board> {
+  const { date, query } = await visitsOn(db, user, now, wantedDate);
+  const visits = await db.visit.findMany({ ...query, include: summaryDetails });
+  return { date, visits: visits.map((visit) => toBoardVisit(visit, now)) };
 }
