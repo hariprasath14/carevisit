@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CareVisit Visits and Reports</title>
+<meta name="claude:search" content="Clickable mockup of the Visits and Reports pages of a home care office dashboard. Search visits by client, caregiver, street, dates or status, look at finished visit records before downloading them as CSV or JSON, and see weekly hours for each caregiver. White, calm table design with small coloured front doors for clients.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--brand:#5b5bff;--ink:#191922;--soft:#666674;--hair:#ebebf0;--fill:#f5f5f7;--line:#cfcfd8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:#fff;color:var(--ink);font:400 15px/1.5 "Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+h1,p{margin:0}h1{font-size:30px;font-weight:600;line-height:1.2;letter-spacing:-.02em}b{font-weight:600}
+button,input,select{font:inherit;color:inherit}button{background:none;border:0;padding:0;text-align:inherit;cursor:pointer}svg{display:block}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.soft{color:var(--soft)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#app{display:grid;grid-template-columns:216px minmax(0,1fr);height:100dvh}
+#side{border-right:1px solid var(--hair);padding:24px 14px;display:flex;flex-direction:column;gap:4px}
+.logo{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600;padding:0 10px 24px;letter-spacing:-.01em}.logo svg{width:24px;height:30px;border-radius:6px}
+.nv{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;font-weight:500;color:var(--soft);width:100%}.nv:hover,.nv[aria-current]{background:var(--fill)}.nv[aria-current]{color:var(--ink)}.nv[aria-current] svg{color:var(--brand)}
+.nv i{margin-left:auto;font-style:normal;font-weight:600;font-size:13px;min-width:24px;height:24px;border-radius:12px;background:var(--ink);color:#fff;display:grid;place-items:center}
+.usr{margin-top:auto;padding:0 12px;line-height:1.5}.usr p:nth-child(2){font-size:14px;color:var(--soft)}
+#main{overflow:auto;padding:28px 36px 48px;scrollbar-gutter:stable}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px 28px;flex-wrap:wrap}
+.bar{margin:22px 0 10px;min-height:46px}.grp{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px}
+.btn{min-height:44px;padding:0 18px;border-radius:15px;font-weight:600;background:var(--brand);color:#fff;white-space:nowrap}.btn:hover{background:#4a4af0}.btn:disabled{background:#e6e6ec;color:var(--soft);cursor:default}
+.lnk{font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:32px}
+.seg{display:inline-flex;background:var(--fill);border-radius:13px;padding:4px}.seg button{min-height:36px;padding:0 16px;border-radius:10px;font-weight:500;color:var(--soft);white-space:nowrap}.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px #1919221f}
+.flt{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:22px 0 8px}
+input,select{border:1.5px solid var(--line);border-radius:13px;background:#fff;min-height:44px;padding:9px 13px;font-size:15px}
+input:focus,select:focus{outline:0;border-color:var(--ink)}
+select{appearance:none;padding-right:38px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23191922' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.500 8l4.500 4.500L14.500 8'/%3E%3C/svg%3E") right 11px center/18px no-repeat;cursor:pointer}
+#q{flex:1 1 220px;max-width:330px}.dates{display:flex;align-items:center;gap:8px}
+.wk{display:flex;align-items:center;gap:4px;margin-left:-8px;font-weight:600;font-size:17px}.wk button{width:36px;height:36px;border-radius:50%;display:grid;place-items:center}.wk button:hover{background:var(--fill)}.wk button:disabled{opacity:.25;cursor:default}
+.tb{overflow-x:auto;margin:0 -36px;padding:0 36px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--soft);text-align:left;font-size:14px;padding:10px 20px 10px 0;white-space:nowrap}
+td{border-top:1px solid var(--hair);padding:10px 20px 10px 0;white-space:nowrap;line-height:1.35}
+td:last-child,th:last-child{padding-right:0}td small{display:block;font-size:14px;color:var(--soft)}
+tr.r{cursor:pointer}tr.r:hover td{background:#fafafb}
+tr.d td{border:0;padding:26px 0 10px;font-weight:600;font-size:16px}tr.d:first-child td{padding-top:12px}tr.d+tr td{border-top-color:var(--hair)}tr.d span{font-weight:400;color:var(--soft);font-size:15px;margin-left:8px}
+.cl{display:flex;align-items:center;gap:13px;font-weight:600}.cl svg{width:29px;height:38px;border-radius:7px;flex:none}
+.pr{display:flex;align-items:center;gap:10px}.av{width:30px;height:30px;border-radius:50%;flex:none;object-fit:cover;display:grid;place-items:center;font-size:12px;font-weight:600}
+.st{display:inline-flex;align-items:center;gap:9px}.bg{width:16px;height:16px;border-radius:50%;flex:none;display:block}
+.n{text-align:right}.n .bg{display:inline-block;vertical-align:-2px;margin-right:6px}
+tfoot td{font-weight:600}.no{padding:34px 0;color:var(--soft)}
+#ts{position:fixed;left:50%;bottom:26px;transform:translate(-50%,90px);background:var(--ink);color:#fff;border-radius:16px;padding:13px 20px;font-weight:500;transition:transform .35s;max-width:calc(100vw - 32px)}#ts.on{transform:translate(-50%,0)}
+@media(max-width:1023px){#app{grid-template-columns:76px minmax(0,1fr)}#side{align-items:center}.logo{padding:0 0 20px}.logo span,.nv span,.usr{display:none}.nv{justify-content:center;position:relative;width:48px;padding:0}.nv i{position:absolute;top:0;right:0;min-width:20px;height:20px}#main{padding:26px 24px 40px}.tb{margin:0 -24px;padding:0 24px}}
+@media(max-width:600px){#app{grid-template-columns:60px minmax(0,1fr)}#side{padding:20px 6px}#main{padding:22px 16px 40px}.tb{margin:0 -16px;padding:0 16px}#q{max-width:none;flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><nav id="side" aria-label="Main"></nav><main id="main"></main></div><div id="ts" role="status"></div>
+<script>
+{
+const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const I={today:'M3.5 6.5h9M7 12h11M11 17.5h9.5',review:'M4 13.5V6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7M4 13.5h4.5c0 2 1.500 3 3.500 3s3.500-1 3.500-3H20v4a2.5 2.5 0 0 1-2.500 2.500h-11A2.5 2.5 0 0 1 4 17.5z',visits:'M6 21V8a6 6 0 0 1 12 0v13M3.5 21h17M14.5 13.5v1',reports:'M6 3.5h8l4.500 4.500v12.5H6zM13.5 3.5v5h5M9 13h6M9 16.5h6',l:'M14.5 5.5L8 12l6.500 6.500',r:'M9.5 5.5L16 12l-6.500 6.500'};
+const ic=(n,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+/* people and places: all made up */
+const P=[['#f3b49b','#eaa488','#1d5a55','#2b736c'],['#b9d2e8','#a8c4de','#e2533c','#f0705a'],['#f2cf73','#e9c25d','#373b86','#4c51a8'],['#c7b9ea','#b9a9e1','#b83362','#cf4c7a'],['#cfe0c3','#c0d3b3','#2f5d8a','#41729f'],['#f4c6cf','#e9b5bf','#6b2d4a','#84405f'],['#d8dce2','#c9ced6','#d07f1d','#e2963a'],['#a9d5d0','#98c8c2','#a83a2a','#c04f3d']];
+const G=['Anita Sharma','David Kim','Elena Torres','Grace Santos','Leela Nair','Maria Lopez','Priya Raman','Sunita Rao'],photo={1:'david-kim',6:'priya-raman'},T=[['#dde7f3','#2f4a6b'],['#f4e5d6','#6b4a2b'],['#dbeae4','#2b5a4c'],['#e8e1f4','#4d3d73']];
+const M=60,SV=['Personal care','Companion care','Meal help'];
+/* client, address, caregiver, service, start, end */
+const R=[['George Miller','77 Elm Court',0,0,9*M,630],['Clara Boyd','219 North Street',4,0,9*M,10*M],['Dorothy Evans','45 Hill Street',5,2,570,630],['Harold Dunn','91 Bridge Street',7,1,570,630],['Robert Johnson','214 Maple Street',6,0,10*M,11*M],['Arthur Bell','23 Station Road',3,0,10*M,690],['Nancy Ortiz','67 Spring Street',2,2,10*M,11*M],['Ruth Cohen','302 Park Place',0,0,11*M,750],['Peter Lang','140 West Avenue',2,0,11*M,12*M],['Frank Rossi','160 Lake Drive',5,0,690,13*M],['Ida Novak','12 River Walk',1,2,690,750],['Helen Carter','58 Oak Avenue',6,0,12*M,13*M],['Mabel Reed','7 Rose Terrace',7,2,12*M,13*M],['Edward Price','34 Orchard Road',4,1,750,810],['Joan Fisher','88 Garden Way',3,1,13*M,14*M],['Samuel Lee','9 Birch Lane',6,1,15*M,990],['Louis Grant','5 Church Lane',1,0,870,16*M]];
+const NOW=11*M+32,TODAY=13,off=[[6],[0,12],[3],[10,13],[5,9],[],[]];
+const V=[7,8,9,10,11,12,13].flatMap((d,i)=>R.map(([c,a,g,s,b,e],k)=>{
+  if(off[i].includes(k))return null;
+  const v={id:d*100+k,d,c,a,k,g,s:SV[s],b,e,in:b-4+(k*5+d*3)%9,out:e-3+(k*7+d*2)%8,m:8+(k*13+d*7)%52,st:'done'};
+  if(d===12&&k===1)Object.assign(v,{out:0,st:'exception'});if(d===12&&k===2)Object.assign(v,{in:b+22,out:e+20,st:'exception'});
+  if(d===12&&k===5)Object.assign(v,{m:616,st:'exception'});if(d===12&&k===15)Object.assign(v,{m:342,st:'exception'});
+  if((d===12&&k===3)||(d===9&&k===12))Object.assign(v,{in:0,out:0,st:'missed'});if(d===11&&k===13)v.fix=1;
+  if(d===TODAY){if(e>NOW){v.out=0;v.st='in_progress'}if(b+3>NOW){v.in=0;v.st='scheduled'}if(k===10)Object.assign(v,{in:0,out:0,st:'scheduled'})}
+  return v})).filter(Boolean);
+const L={done:'Done',in_progress:'Under way',exception:'To review',late:'Late',missed:'Missed',scheduled:'To come'};
+const B={done:['#666674','M4.6 8.400l2.300 2.300 4.600-5'],in_progress:['#5b5bff','M8 8h.01',5],exception:['#b97400','M8 4.200v4.400M8 11.600h.01'],missed:['#a8321a','M5.400 5.400l5.200 5.200M10.600 5.400l-5.200 5.200'],scheduled:['#fff','']};
+const bg=s=>`<svg class="bg" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="#fff" stroke-width="${B[s][2]||1.9}" stroke-linecap="round" stroke-linejoin="round" style="background:${B[s][0]}${s==='scheduled'?';box-shadow:inset 0 0 0 2px #b4b4be':''}"><path d="${B[s][1]}"/></svg>`;
+const dr=(k,o)=>{const p=P[k%8];return `<svg viewBox="0 0 44 58" aria-hidden="true"><rect width="44" height="58" fill="${p[0]}"/><path d="M0 8h44M0 18h44M0 28h44M0 38h44" stroke="${p[1]}" stroke-width="1.5"/><path d="M8 52V22a14 14 0 0 1 28 0v30z" fill="#fff"/><path d="M11 22a11 11 0 0 1 22 0z" fill="#dff0f5"/><path d="M11 25h22v27H11z" fill="${o?'#ffd793':p[2]}"/>${o?`<path d="M11 25l7 3v27l-7-3z" fill="${p[2]}"/>`:`<path d="M14 28h7v9h-7zM23 28h7v9h-7zM14 41h7v8h-7zM23 41h7v8h-7z" fill="${p[3]}"/><circle cx="30.5" cy="39" r="1.5" fill="#e8c573"/>`}<path d="M0 52h44v6H0z" fill="#d8d3cf"/></svg>`};
+const av=g=>photo[g]?`<img class="av" alt="" src="apps/web/public/caregivers/${photo[g]}.jpg">`:`<span class="av" aria-hidden="true" style="background:${T[g%4][0]};color:${T[g%4][1]}">${G[g].split(' ').map(w=>w[0]).join('')}</span>`;
+const who=g=>`<span class="pr">${av(g)}${G[g]}</span>`;
+const tm=m=>`${(Math.floor(m/60)+11)%12+1}:${String(m%60).padStart(2,'0')}`,ta=m=>`${tm(m)} ${m<720?'am':'pm'}`,DN=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const hm=m=>m?(m<60?`${m}m`:`${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}m`):'<span class="soft">–</span>';
+const S={pg:'visits',q:'',w:'week',a:7,b:13,fs:'',fg:'',rt:'evv',fm:'CSV'};
+const range=()=>({today:[13,13],yesterday:[12,12],week:[7,13],last:[0,0],pick:[S.a,S.b]})[S.w],inr=v=>{const [a,b]=range();return v.d>=a&&v.d<=b};
+const iso=d=>`2026-12-${String(d).padStart(2,'0')}`;
+const when=()=>`<select data-f="w" aria-label="Dates">${[['today','Today'],['yesterday','Yesterday'],['week','This week'],['last','Last week'],['pick','Choose dates']].map(([k,t])=>`<option value="${k}" ${S.w===k?'selected':''}>${t}</option>`).join('')}</select>${S.w==='pick'?`<span class="dates"><input type="date" data-d="a" aria-label="From" value="${iso(S.a)}" min="2026-12-07" max="2026-12-13"><span class="soft">to</span><input type="date" data-d="b" aria-label="To" value="${iso(S.b)}" min="2026-12-07" max="2026-12-13"></span>`:''}`;
+const rows=()=>{const a=V.filter(v=>inr(v)&&(!S.fs||v.st===S.fs)&&(S.fg===''||v.g===+S.fg)&&(v.c+v.a+G[v.g]).toLowerCase().includes(S.q.trim().toLowerCase()));
+if(!a.length)return '<p class="no">No visits match. Try other dates or clear the filters.</p>';
+const days=[...new Set(a.map(v=>v.d))].sort((x,y)=>y-x);
+return `<table><thead><tr><th>Client</th><th>Caregiver</th><th>Service</th><th>Planned</th><th>Actual</th><th>Status</th></tr></thead><tbody>${days.map(d=>{const l=a.filter(v=>v.d===d).sort((x,y)=>x.b-y.b);return `<tr class="d"><td colspan="6">${d===TODAY?'Today, ':d===TODAY-1?'Yesterday, ':''}${DN[d-7]} ${d} December<span>${l.length} ${l.length===1?'visit':'visits'}</span></td></tr>`+l.map(v=>`<tr class="r" data-a="open:${v.c}"><td><button class="cl">${dr(v.k,v.st==='in_progress')}<span>${v.c}<small style="font-weight:400">${v.a}</small></span></button></td><td>${who(v.g)}</td><td>${v.s}</td><td>${tm(v.b)} – ${ta(v.e)}</td><td>${v.in?`${tm(v.in)} – ${v.out?ta(v.out):v.st==='exception'?'<span class="soft">no check-out</span>':'now'}`:`<span class="soft">${v.st==='missed'?'No check-in':'Not yet'}</span>`}</td><td><span class="st">${bg(v.st)}${L[v.st]}</span></td></tr>`).join('')}).join('')}</tbody></table>`};
+const held=()=>V.filter(v=>v.st==='exception'&&(S.rt==='time'||inr(v))).length;
+const review=(n,t)=>n?` <span class="soft">${n} ${n===1?'visit is':'visits are'} ${t}</span> <button class="lnk" data-a="say:This opens the Needs review page.">Review now</button>`:'';
+const PG={
+visits:()=>`<h1>Visits</h1><div class="flt"><input id="q" type="search" placeholder="Client, caregiver or street" aria-label="Search visits" value="${esc(S.q)}">${when()}<select data-f="fs" aria-label="Status"><option value="">Every status</option>${['done','in_progress','exception','missed','scheduled'].map(k=>`<option value="${k}" ${S.fs===k?'selected':''}>${L[k]}</option>`).join('')}</select><select data-f="fg" aria-label="Caregiver"><option value="">Every caregiver</option>${G.map((g,i)=>`<option value="${i}" ${S.fg===String(i)?'selected':''}>${g}</option>`).join('')}</select>${S.q||S.fs||S.fg?'<button class="lnk" data-a="clr">Clear</button>':''}</div><div class="tb" id="vt">${rows()}</div>`,
+reports:()=>`<header class="top"><h1>Reports</h1><div class="seg" role="group" aria-label="Report">${[['evv','Visit records'],['time','Timesheets']].map(([k,t])=>`<button data-a="rt:${k}" aria-pressed="${S.rt===k}">${t}</button>`).join('')}</div></header>${S.rt==='evv'?rec():time()}`};
+const rec=()=>{const a=V.filter(v=>inr(v)&&v.st==='done').sort((x,y)=>y.d-x.d||x.b-y.b);
+return `<div class="top bar"><div class="grp">${when()}<p><b>${a.length} ${a.length===1?'record':'records'} ready.</b>${review(held(),'held back until reviewed.')}</p></div><div class="grp" style="gap:12px"><div class="seg" role="group" aria-label="File type">${['CSV','JSON'].map(f=>`<button data-a="fm:${f}" aria-pressed="${S.fm===f}">${f}</button>`).join('')}</div><button class="btn" ${a.length?'':'disabled'} data-a="say:In the real app, this downloads ${a.length} records as ${S.fm}.">Download</button></div></div><div class="tb">${a.length?`<table><thead><tr><th>Client</th><th>Service</th><th>Caregiver</th><th>Date</th><th>Location</th><th>Start</th><th>End</th></tr></thead><tbody>${a.map(v=>`<tr class="r" data-a="open:${v.c}"><td><button class="cl">${dr(v.k)}${v.c}</button></td><td>${v.s}</td><td>${who(v.g)}</td><td>${v.d} Dec</td><td>${v.a}<small>Checked in ${v.m} m from the door</small></td><td>${ta(v.in)}</td><td>${ta(v.out)}${v.fix?'<small>Corrected by the office</small>':''}</td></tr>`).join('')}</tbody></table>`:'<p class="no">No finished visits in these dates.</p>'}</div>`};
+const time=()=>{const D=[7,8,9,10,11,12,13],h=(g,d)=>V.filter(v=>(g===null||v.g===g)&&v.d===d&&v.st==='done').reduce((s,v)=>s+v.out-v.in,0),wait=(g,d)=>V.some(v=>v.g===g&&v.d===d&&v.st==='exception'),sum=a=>a.reduce((x,y)=>x+y,0);
+return `<div class="top bar"><div class="grp"><div class="wk"><button aria-label="Week before" data-a="say:The week before opens here.">${ic('l',20)}</button><span>7 – 13 December</span><button aria-label="Week after" disabled>${ic('r',20)}</button></div><p>${review(held(),'not counted until reviewed.')}</p></div><button class="btn" data-a="say:In the real app, this downloads the week’s hours as CSV.">Download</button></div><div class="tb"><table><thead><tr><th>Caregiver</th>${D.map(d=>`<th class="n">${DN[d-7].slice(0,3)} ${d}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>${G.map((n,g)=>{const r=D.map(d=>h(g,d));return `<tr class="r" data-a="who:${g}"><td><button class="pr" style="font-weight:600;min-height:38px">${av(g)}${n}</button></td>${r.map((x,i)=>`<td class="n">${wait(g,D[i])?`<span title="A visit is waiting for review">${bg('exception')}<span class="sr">A visit is waiting for review.</span></span>`:''}${hm(x)}</td>`).join('')}<td class="n"><b>${hm(sum(r))}</b></td></tr>`}).join('')}</tbody><tfoot><tr><td>Everyone</td>${D.map(d=>`<td class="n">${hm(h(null,d))}</td>`).join('')}<td class="n">${hm(sum(D.map(d=>h(null,d))))}</td></tr></tfoot></table></div>`};
+const draw=top=>{$('#side').innerHTML=`<div class="logo">${dr(0)}<span>CareVisit</span></div>${[['today','Today'],['review','Needs review'],['visits','Visits'],['reports','Reports']].map(([k,t])=>`<button class="nv" title="${t}" data-a="${PG[k]?'go:'+k:'say:This page is already built.'}" ${S.pg===k?'aria-current="page"':''}>${ic(k)}<span>${t}</span>${k==='review'?'<i>4</i>':''}</button>`).join('')}<div class="usr"><p><b>Nina Brooks</b></p><p>Sunrise Home Care</p></div>`;$('#main').innerHTML=PG[S.pg]();if(top)$('#main').scrollTop=0};
+let timer;const say=m=>{clearTimeout(timer);$('#ts').textContent=m;$('#ts').classList.add('on');timer=setTimeout(()=>$('#ts').classList.remove('on'),3500)};
+const A={go(k){S.pg=k;history.replaceState(null,'','#'+k);draw(1)},rt(k){S.rt=k;draw(1)},fm(k){S.fm=k;draw()},clr(){S.q=S.fs=S.fg='';draw()},say,open(c){say(`This slides in ${c.split(' ')[0]}’s visit, as on the Today page.`)},who(g){S.pg='visits';S.fg=g;S.fs=S.q='';S.w='week';draw(1)}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const s=b.dataset.a,i=s.indexOf(':');i<0?A[s]():A[s.slice(0,i)](s.slice(i+1))});
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;$('#vt').innerHTML=rows()}});
+document.addEventListener('change',e=>{const {f,d}=e.target.dataset;if(f){S[f]=e.target.value;draw()}if(d&&e.target.value){S[d]=+e.target.value.slice(8);if(S.a>S.b)S[d==='a'?'b':'a']=S[d];draw()}});
+const start=()=>{const h=location.hash.slice(1);if(h==='timesheets'){S.pg='reports';S.rt='time'}else if(PG[h])S.pg=h;draw(1)};addEventListener('hashchange',start);start();
+}
+</script>
+</body>
+</html>

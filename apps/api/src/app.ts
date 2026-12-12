@@ -10,6 +10,7 @@ import type { Db } from './db';
 import { HttpError } from './http-error';
 import type { NoteIntake } from './notes/notes';
 import { noteRoutes } from './notes/routes';
+import { reportRoutes } from './reports/routes';
 import { visitRoutes } from './visits/routes';
 
 interface AppOptions {
@@ -67,6 +68,7 @@ export function createApp({
   app.use(authRoutes(db, tokens, { demoSignIn }));
   app.use(visitRoutes(db, tokens));
   app.use(noteRoutes(db, tokens, notes));
+  app.use(reportRoutes(db, tokens));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });

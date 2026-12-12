@@ -21,15 +21,13 @@ import {
 } from '../lib/board';
 import { say } from '../lib/message';
 import { useOpenVisit } from '../lib/open-visit';
+import { isDay } from '../lib/period';
 import { useNow } from '../lib/use-now';
 
 // The map library is only loaded when someone opens the map.
 const BoardMap = lazy(() => import('../components/BoardMap'));
 
 const views = { timeline: 'Timeline', map: 'Map' };
-
-const isDay = (value: string | null): value is string =>
-  value !== null && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 
 /** The office's board for one day. It asks the server for news every few seconds. */
 export function TodayPage({ timeZone }: { timeZone: string }) {

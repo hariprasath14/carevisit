@@ -40,7 +40,8 @@ export function timesProblem(
   return Math.abs(checkedInAt.getTime() - scheduledStart.getTime()) > DAY ? 'far' : null;
 }
 
-const visitTimesSchema = z.object({
+/** The times of a visit, as kept in the history when the office approves it. */
+export const visitTimesSchema = z.object({
   checkedInAt: z.iso.datetime().nullable(),
   checkedOutAt: z.iso.datetime().nullable(),
 });

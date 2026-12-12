@@ -10,7 +10,7 @@ The full product spec is below in this file.
 
 Other files to read when they matter:
 - `carevisit-plan.md`: the step-by-step plan, costs and every decision. **Where it differs from this file, the plan wins.**
-- `carevisit-mobile.html`, `carevisit-dashboard.html` and `carevisit-ui.html` (sign-in, inputs, buttons and layouts): the approved designs. Build the screens to match them.
+- `carevisit-mobile.html`, `carevisit-dashboard.html`, `carevisit-reports.html` (the Visits and Reports pages) and `carevisit-ui.html` (sign-in, inputs, buttons and layouts): the approved designs. Build the screens to match them.
 - `docs/research.md`: private background research, never committed. Treat it as research, not as the spec. Do not name the company it covers in the code, UI, README or commits.
 
 ## Users
@@ -54,6 +54,7 @@ Other files to read when they matter:
 - **Voice notes.** The code is in `apps/api/src/notes`. A recording goes through our API, never straight to a service. `addNote` keeps it and adds the job in the same transaction; `processNote` turns it into a draft in the background. Add a service by writing one `Transcriber` or `NoteWriter` (`services.ts`) and naming it in `index.ts`; nothing else may know which one is used. Everything the AI returns goes through `checkNote`: the exact form, and each quote must really be in the transcript. Worries stay in `suggested_concerns` until the caregiver confirms; only then do they become `concerns`. The office never gets a draft: `toOfficeNote` in `visits/detail.ts` only says that there is one. With Groq, one model translates and another fills in the form; after changing a prompt, test with everyday Tamil, above all sentences with "not". Never log what was said. On the phone, `useVoiceNote` runs the steps and `VoiceNoteSheet` shows them; record only while the panel is open.
 - **Changing and saving a note.** Both are in `apps/api/src/notes/notes.ts`, lock the visit, and are only for the visit's own caregiver and its newest note. New words in the caregiver's language go to `changedNote` and back to the AI, so the English always matches. New English is kept as typed in `changedEnglish`, and the AI only makes the fields and concerns match it. The phone shows the English title and highlight the office will get, so keep both the same as on the dashboard. The `transcript` and the recording never change. The phone sends the `revision` it showed; another version answers 409. `confirmNote` makes the concerns, except the ones the caregiver took off (kept as `leftOut` in `suggested_concerns`). A confirmed note can never be changed. On the phone: `useNoteReview` and `NoteReview`. On the dashboard: `NoteSection` and `RecordingPlayer`.
 - **Concerns.** `seeConcerns` in `apps/api/src/notes/concerns.ts` marks all concerns of a note as seen at once, with an optional next step, and writes the audit row. It cannot be undone, and a second person gets 409. A concern never changes a visit's status. On the dashboard, concerns are the second list of `ReviewPage` (`ConcernReview`), and the visit panel links to it.
+- **Visits and reports.** `VisitsPage` searches every visit between two dates. The code for reports is in `apps/api/src/reports`, only for the office. `listRecords` gives the page and the CSV and JSON files, so they always match; `getTimesheets` does the same for hours. A visit with an open problem is held back from both. A visit belongs to the day it was planned to start, where the agency is. Count hours with `minutesWorked`, never with seconds, so they match the clock times shown. A list or file covers 31 days at most. Build files with `toCsv`, which keeps a spreadsheet from running text as a formula. Never put care notes in a file. On the dashboard the dates come from `readPeriod` (`apps/web/src/lib/period.ts`) and stay in the page address; use the parts in `Table.tsx` and `Filters.tsx`.
 - **Phone words.** Every word on the phone comes from `apps/mobile/src/i18n/strings.ts`, in all three languages. Use the app's own `Text` component, which picks the right font. Task names are translated by key; a task without a translation shows the office's own words.
 - **Roles.** Two roles: `caregiver` (sees only their own visits) and `coordinator` (sees the whole agency). JWT auth.
 - **Made-up data only.** No real people and no real health information. Demo client addresses come from `DEMO_HOME_LAT` and `DEMO_HOME_LNG` in `.env`, which is never committed.
@@ -140,7 +141,8 @@ Every table also has `agency_id`, including those that do not list it below.
 - Notes (caregiver only): `POST /visits/:id/notes` (the recording itself as the body), `GET /visits/:id/note` (the newest one, asked again while it is being written), `POST /notes/:id/retry`, `PATCH /notes/:id` with `{ revision, localNote }` or `{ revision, englishNote }`, `POST /notes/:id/confirm` with `{ revision, leaveOut }`
 - `GET /notes/:id/audio` (coordinator): the recording of a confirmed note
 - `POST /notes/:id/seen` (coordinator) with `{ nextStep }`: marks the note's concerns as seen
-- Exports: `GET /exports/evv?from=&to=&format=csv|json`, `GET /timesheets?week=`
+- `GET /visits?from=&to=` (coordinator): every visit between two days
+- Reports (coordinator): `GET /records?from=&to=` and `GET /timesheets?week=` for the page; `GET /exports/evv?from=&to=&format=csv|json` and `GET /exports/timesheets?week=` (CSV) for the files
 - Live updates: the dashboard asks `GET /board` again every 10 seconds. Socket.IO may come later.
 
 ## How the AI note works
@@ -152,7 +154,7 @@ Every table also has `agency_id`, including those that do not list it below.
 6. For local development, put the transcription and AI calls behind interfaces with a fake implementation, so the flow works without AWS or API keys.
 
 ## Demo data
-One made-up agency ("Sunrise Home Care"), 2 coordinators, 8 caregivers with a mix of preferred languages, 20 clients and about 40 visits across today and tomorrow. Place 3 demo clients within a few hundred metres of `DEMO_HOME_LAT`/`DEMO_HOME_LNG` from `.env` so a real check-in can be filmed on a phone. Put the rest around a made-up US-looking spread, or near the same point. Seed visits relative to "now" so the board always has scheduled, late, in progress and done visits.
+One made-up agency ("Sunrise Home Care"), 2 coordinators, 8 caregivers with a mix of preferred languages, 20 clients and about 40 visits across today and tomorrow, plus finished visits on the 13 days before, so the reports have something (`pastDays`). Place 3 demo clients within a few hundred metres of `DEMO_HOME_LAT`/`DEMO_HOME_LNG` from `.env` so a real check-in can be filmed on a phone. Put the rest around a made-up US-looking spread, or near the same point. Seed visits relative to "now" so the board always has scheduled, late, in progress and done visits.
 
 ## Demo video (about 2 minutes)
 1. The problem in 15 seconds: agencies must prove every Medicaid home visit, and aides often write notes afterwards in a second language.

@@ -86,7 +86,8 @@ describe('signing in', () => {
       (error) => signInProblem(error) === 'wait',
     );
     await signIn('anita.sharma@example.com');
-  });
+    // Checking a password is slow on purpose, and this checks many.
+  }, 20_000);
 });
 
 describe('the sign-in token', () => {

@@ -5,6 +5,7 @@ import type { Prisma } from '../generated/prisma/client';
 import { measureFence, type Position } from '../visits/fence';
 import { visitStatus } from '../visits/status';
 import { careTasks, caregivers, clients, coordinators, demoAgencyName } from './people';
+import { addPastVisits } from './past';
 import { visits } from './visits';
 
 const MINUTE = 60_000;
@@ -17,6 +18,8 @@ export interface DemoOptions {
   home: Position;
   timeZone: string;
   password: string;
+  /** Also adds finished visits on this many days before today, so the reports have something. */
+  pastDays?: number;
 }
 
 const demoId = (group: number, n: number) =>
@@ -247,6 +250,16 @@ export async function seedDemo(db: Db, options: DemoOptions, reset = false): Pro
             })),
           });
         }
+      }
+
+      if (options.pastDays) {
+        await addPastVisits(tx, {
+          agencyId,
+          days: options.pastDays,
+          base,
+          officeUserId: demoId(5, 1),
+          idFor: (n) => demoId(9, n),
+        });
       }
     },
     { timeout: 60_000 },

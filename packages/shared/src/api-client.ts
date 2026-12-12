@@ -15,6 +15,16 @@ import {
   type VisitNote,
 } from './notes';
 import {
+  timesheetsSchema,
+  visitRecordsSchema,
+  visitsBetweenSchema,
+  type FileFormat,
+  type Period,
+  type Timesheets,
+  type VisitRecords,
+  type VisitsBetween,
+} from './reports';
+import {
   reviewQueueSchema,
   visitHistorySchema,
   type ApproveVisit,
@@ -129,6 +139,14 @@ export interface ApiClient {
   /** Marks a note's concerns as seen. Answers 409 when somebody already did. */
   seeConcerns: (noteId: string, body: SeeConcerns) => Promise<VisitDetail>;
   visitHistory: (visitId: string, signal?: AbortSignal) => Promise<VisitHistory>;
+  /** Every visit between two days, both included. Office only, like all below. */
+  visitsBetween: (period: Period, signal?: AbortSignal) => Promise<VisitsBetween>;
+  /** Finished visits without an open problem. */
+  records: (period: Period, signal?: AbortSignal) => Promise<VisitRecords>;
+  recordsFile: (period: Period, format: FileFormat) => Promise<Blob>;
+  /** The hours of the week that holds this day. */
+  timesheets: (week: string, signal?: AbortSignal) => Promise<Timesheets>;
+  timesheetsFile: (week: string) => Promise<Blob>;
 }
 
 /** The one place both apps talk to the API. Every answer is checked before it is used. */
@@ -227,5 +245,14 @@ export function createApiClient({ baseUrl, getToken, onSignedOut }: ApiClientOpt
       request(`/notes/${noteId}/seen`, visitDetailSchema, { method: 'POST', body }),
     visitHistory: (visitId, signal) =>
       request(`/visits/${visitId}/audit`, visitHistorySchema, signal ? { signal } : {}),
+    visitsBetween: ({ from, to }, signal) =>
+      request(`/visits?from=${from}&to=${to}`, visitsBetweenSchema, signal ? { signal } : {}),
+    records: ({ from, to }, signal) =>
+      request(`/records?from=${from}&to=${to}`, visitRecordsSchema, signal ? { signal } : {}),
+    recordsFile: async ({ from, to }, format) =>
+      (await send(`/exports/evv?from=${from}&to=${to}&format=${format}`)).blob(),
+    timesheets: (week, signal) =>
+      request(`/timesheets?week=${week}`, timesheetsSchema, signal ? { signal } : {}),
+    timesheetsFile: async (week) => (await send(`/exports/timesheets?week=${week}`)).blob(),
   };
 }

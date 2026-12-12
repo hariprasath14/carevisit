@@ -4,7 +4,7 @@ A home care aide checks in at the client's door by GPS, speaks the visit note in
 
 This is a portfolio project. All people, addresses and visits are made up.
 
-**Status:** the base setup, database, sign-in, today's visits, check-in and check-out, the office board, reviewing problems, voice notes that the caregiver checks and saves, and the list of concerns for the office are done. The visit list and the exports come next.
+**Status:** the base setup, database, sign-in, today's visits, check-in and check-out, the office board, reviewing problems, voice notes that the caregiver checks and saves, the list of concerns for the office, the visit list and the reports are done. Putting it online comes next.
 
 ## What is inside
 
@@ -52,7 +52,7 @@ The demo accounts all use the `DEMO_PASSWORD` from your `.env`.
 
 ## Demo data
 
-`pnpm db:reset` empties your local database and fills it with one made-up agency, Sunrise Home Care: 2 office staff, 8 caregivers, 20 clients and 40 visits across today and tomorrow. Visit times are set around the moment you run it, so run it again whenever you want a fresh day. Run it in the daytime: close to midnight, some of today's visits fall on the day before or after.
+`pnpm db:reset` empties your local database and fills it with one made-up agency, Sunrise Home Care: 2 office staff, 8 caregivers, 20 clients, 40 visits across today and tomorrow, and about 230 finished visits from the two weeks before. Visit times are set around the moment you run it, so run it again whenever you want a fresh day. Run it in the daytime: close to midnight, some of today's visits fall on the day before or after.
 
 To try ticking care tasks, sign in to the phone app as `anita.sharma@example.com`. Her visit with Ruth Cohen is in progress just after a reset, and tasks can only be ticked between check-in and check-out.
 
@@ -72,6 +72,17 @@ The dashboard's **Today** page shows every caregiver's day as a timeline or on a
 - Each visit keeps its history: who changed what, when and why, with the old and new times. History rows cannot be changed or deleted, and the phone's own record stays as it was.
 - If something new happens while someone is looking at a visit, the approval is refused and they are asked to look again.
 - Below the problems are the concerns from saved notes, such as pain or eating less. The office marks them as seen and can add a next step, which stays in the visit history.
+
+### Finding visits and making reports
+
+**Visits** finds any visit by client, caregiver, street, dates or status.
+
+**Reports** has two parts:
+
+- **Visit records:** finished visits with the six facts each record needs (service, client, caregiver, date, place, start and end time). Download them as CSV or JSON. The files also hold the planned times, the GPS readings and any correction by the office with its reason. Care notes are left out.
+- **Timesheets:** the hours each caregiver worked in a week, with a CSV for payroll.
+
+A visit with an open problem is held back from both until the office has reviewed it. Real agencies send these records to a state system. This project stops at the file.
 
 ### Photos
 

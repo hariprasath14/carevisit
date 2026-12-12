@@ -1,12 +1,14 @@
 import {
   timesProblem,
   visitHistorySchema,
+  visitTimesSchema,
   type ApproveVisit,
   type ExceptionType,
   type HistoryEntry,
   type ReviewQueue,
   type VisitDetail,
   type VisitHistory,
+  type VisitRecord,
 } from '@carevisit/shared';
 import type { SignedInUser } from '../auth/users';
 import type { Db } from '../db';
@@ -178,6 +180,37 @@ function correctedTimes(
     if (problem) throw new HttpError(400, refusals[problem]);
   }
   return { checkedInAt, checkedOutAt };
+}
+
+/** The last time the office changed a time, for each of these visits. */
+export async function findCorrections(
+  db: Db,
+  user: SignedInUser,
+  visitIds: string[],
+): Promise<Map<string, NonNullable<VisitRecord['correction']>>> {
+  const approvals = await db.auditLog.findMany({
+    where: {
+      agencyId: user.agencyId,
+      entity: 'visit',
+      entityId: { in: visitIds },
+      action: APPROVED,
+    },
+    orderBy: { createdAt: 'asc' },
+    include: { actor: true },
+  });
+  return new Map(
+    approvals
+      .filter(({ before, after }) => {
+        const [old, corrected] = [visitTimesSchema.parse(before), visitTimesSchema.parse(after)];
+        return (
+          old.checkedInAt !== corrected.checkedInAt || old.checkedOutAt !== corrected.checkedOutAt
+        );
+      })
+      .map(({ entityId, actor, createdAt, reason }) => [
+        entityId,
+        { by: actor?.name ?? 'The office', at: createdAt.toISOString(), reason: reason ?? '' },
+      ]),
+  );
 }
 
 /** What the phone recorded, and what the office changed afterwards. */

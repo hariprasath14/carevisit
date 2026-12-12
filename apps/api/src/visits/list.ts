@@ -3,8 +3,10 @@ import {
   type Board,
   type BoardVisit,
   type ExceptionType,
+  type Period,
   type VisitList,
   type VisitSummary,
+  type VisitsBetween,
 } from '@carevisit/shared';
 import type { SignedInUser } from '../auth/users';
 import type { Db } from '../db';
@@ -68,13 +70,19 @@ export function toBoardVisit(visit: VisitRow, now: Date): BoardVisit {
   };
 }
 
-/** When a date starts and ends where the agency is. Handles clock changes. */
-async function dayRange(db: Db, date: string, timeZone: string): Promise<{ from: Date; to: Date }> {
-  const rows = await db.$queryRaw<{ from: Date; to: Date }[]>`
-    SELECT ${date}::date::timestamp AT TIME ZONE ${timeZone} AS "from",
-           (${date}::date + 1)::timestamp AT TIME ZONE ${timeZone} AS "to"`;
+/**
+ * Finds what starts between two days, both included, where the agency is. Handles clock changes.
+ */
+export async function startsBetween(
+  db: Db,
+  { from, to }: Period,
+  timeZone: string,
+): Promise<{ gte: Date; lt: Date }> {
+  const rows = await db.$queryRaw<{ gte: Date; lt: Date }[]>`
+    SELECT ${from}::date::timestamp AT TIME ZONE ${timeZone} AS "gte",
+           (${to}::date + 1)::timestamp AT TIME ZONE ${timeZone} AS "lt"`;
   const range = rows[0];
-  if (!range) throw new Error('Could not work out the day');
+  if (!range) throw new Error('Could not work out the days');
   return range;
 }
 
@@ -82,11 +90,13 @@ async function dayRange(db: Db, date: string, timeZone: string): Promise<{ from:
 async function visitsOn(db: Db, user: SignedInUser, now: Date, wantedDate?: string) {
   const { timeZone } = user.agency;
   const date = wantedDate ?? todayIn(timeZone, now);
-  const { from, to } = await dayRange(db, date, timeZone);
   return {
     date,
     query: {
-      where: { ...visitsFor(user), scheduledStart: { gte: from, lt: to } },
+      where: {
+        ...visitsFor(user),
+        scheduledStart: await startsBetween(db, { from: date, to: date }, timeZone),
+      },
       orderBy: [{ scheduledStart: 'asc' }, { id: 'asc' }],
     } satisfies Prisma.VisitFindManyArgs,
   };
@@ -113,4 +123,29 @@ export async function getBoard(
   const { date, query } = await visitsOn(db, user, now, wantedDate);
   const visits = await db.visit.findMany({ ...query, include: summaryDetails });
   return { date, visits: visits.map((visit) => toBoardVisit(visit, now)) };
+}
+
+/** Every visit between two days, for the office to search. */
+export async function listVisitsBetween(
+  db: Db,
+  user: SignedInUser,
+  period: Period,
+  now = new Date(),
+): Promise<VisitsBetween> {
+  const [visits, caregivers] = await Promise.all([
+    db.visit.findMany({
+      where: {
+        ...visitsFor(user),
+        scheduledStart: await startsBetween(db, period, user.agency.timeZone),
+      },
+      orderBy: [{ scheduledStart: 'asc' }, { id: 'asc' }],
+      include: summaryDetails,
+    }),
+    db.caregiver.findMany({
+      where: { agencyId: user.agencyId },
+      select: { id: true, name: true },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    }),
+  ]);
+  return { ...period, visits: visits.map((visit) => toBoardVisit(visit, now)), caregivers };
 }

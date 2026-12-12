@@ -6,10 +6,12 @@ import { shouldRetry } from '@carevisit/shared';
 import { Layout } from './components/Layout';
 import './index.css';
 import { onSessionChange, useSession } from './lib/session';
-import { NotFoundPage, ReportsPage, VisitsPage } from './pages/pages';
+import { NotFoundPage } from './pages/pages';
+import { ReportsPage } from './pages/ReportsPage';
 import { ReviewPage } from './pages/ReviewPage';
 import { SignInPage } from './pages/SignInPage';
 import { TodayPage } from './pages/TodayPage';
+import { VisitsPage } from './pages/VisitsPage';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: shouldRetry } } });
 // Never show one person's data to the next person who signs in.
@@ -25,8 +27,8 @@ function App() {
       <Route element={<Layout user={session.user} />}>
         <Route index element={<TodayPage timeZone={session.user.agency.timeZone} />} />
         <Route path="review" element={<ReviewPage timeZone={session.user.agency.timeZone} />} />
-        <Route path="visits" element={<VisitsPage />} />
-        <Route path="reports" element={<ReportsPage />} />
+        <Route path="visits" element={<VisitsPage timeZone={session.user.agency.timeZone} />} />
+        <Route path="reports" element={<ReportsPage timeZone={session.user.agency.timeZone} />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

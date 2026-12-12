@@ -3,6 +3,9 @@ import { createDb } from '../db';
 import { loadEnv } from '../env';
 import { seedDemo } from './seed';
 
+/** Enough for a full week before this one. */
+const PAST_DAYS = 13;
+
 const demoEnvSchema = z.object({
   DEMO_HOME_LAT: z.string().min(1).pipe(z.coerce.number<string>().min(-80).max(80)),
   DEMO_HOME_LNG: z.string().min(1).pipe(z.coerce.number<string>().min(-180).max(180)),
@@ -48,6 +51,7 @@ async function main() {
         home: { lat: demo.DEMO_HOME_LAT, lng: demo.DEMO_HOME_LNG },
         timeZone: demo.DEMO_TIME_ZONE,
         password: demo.DEMO_PASSWORD,
+        pastDays: PAST_DAYS,
       },
       reset,
     );
