@@ -104,26 +104,26 @@ A simple "create visit" form could be added after step 12.
 
 ## 3. Tech stack and cost
 
-All costs are estimates, at about ₹93 per US dollar. Paid AWS items include 18% GST.
+All costs are estimates in US dollars, before tax, checked in December 2026.
 
 ### By feature
 
 | Feature | Local | Dev server | Dev cost per month |
 |---|---|---|---|
-| Caregiver app | React Native + Expo, in Expo Go | Android APK from EAS | ₹0 |
-| Office dashboard | React + Vite + Tailwind | Netlify | ₹0 |
-| API and login | Node 24 + Express + JWT | Docker on 1 GB Lightsail | About ₹770 |
+| Caregiver app | React Native + Expo, in Expo Go | Android APK from EAS | $0 |
+| Office dashboard | React + Vite + Tailwind | Netlify | $0 |
+| API and login | Node 24 + Express + JWT | Docker on 1 GB Lightsail | $7 |
 | Live board | Leaflet map; the page asks the server every 10 seconds | Same server | Included |
 | Worker and queue | pg-boss | Same server, separate container | Included |
 | HTTPS | Not needed | Caddy | Included |
-| Database and GPS fence | Postgres 16 + PostGIS in Docker | Supabase free | ₹0 |
-| Audio files | Local folder | AWS S3 | Under ₹10 |
-| Speech to text | Fake or ElevenLabs | ElevenLabs free plan | ₹0 within limits |
-| English note (AI) | Fake or Groq | Groq free tier | ₹0 within limits |
-| Tests and deployment | Vitest | GitHub Actions | ₹0 for a public repo |
+| Database and GPS fence | Postgres 16 + PostGIS in Docker | Supabase free | $0 |
+| Audio files | Local folder | AWS S3 | Under $0.10 |
+| Speech to text | Fake or ElevenLabs | ElevenLabs free plan | $0 within limits |
+| English note (AI) | Fake or Groq | Groq free tier | $0 within limits |
+| Tests and deployment | Vitest | GitHub Actions | $0 for a public repo |
 
-- **Local total:** ₹0, while the voice services stay within their free limits.
-- **Dev total:** about ₹790 for a full month with 100 voice notes.
+- **Local total:** $0, while the voice services stay within their free limits.
+- **Dev total:** about $7 for a full month with 100 voice notes.
 - Lightsail is charged by the hour until the server is **deleted**. Stopping it does not stop the charge.
 
 ### Shared tools
@@ -250,8 +250,7 @@ Each step is tested before the next one starts. Steps 1–12 need no paid server
 
 ## 7. Still to check
 
-- [ ] **AWS credits:** the Credits page shows $0. If credits arrive and cover Lightsail, use the 2 GB server with its own Postgres.
-- [ ] **AWS budget alert:** set one at $1 before using a paid service. It warns but does not stop spending.
+- [ ] **AWS budget alert:** set a low one before using a paid service. It warns but does not stop spending.
 - [ ] **Groq:** confirm the free limits in the account. Their docs say 2,000 recordings and 1,000 notes a day (checked 12 December 2026).
 - [ ] **Netlify:** confirm the plan supports a custom domain. If not, use Cloudflare Pages.
 - [ ] **Tamil accuracy:** ElevenLabs was right on three recordings. Try 5–10 more, with other speakers and some noise.

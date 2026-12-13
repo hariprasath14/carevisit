@@ -4,7 +4,69 @@ A home care aide checks in at the client's door by GPS, speaks the visit note in
 
 This is a portfolio project. All people, addresses and visits are made up.
 
-**Status:** the base setup, database, sign-in, today's visits, check-in and check-out, the office board, reviewing problems, voice notes that the caregiver checks and saves, the list of concerns for the office, the visit list and the reports are done. Putting it online comes next.
+## Why it matters
+
+- **Proving the visit happened.** In the US, Medicaid home care visits must be verified electronically (the 21st Century Cures Act, for personal care since 2020 and home health since 2023). Each record needs six facts: service, client, caregiver, date, place, and start and end time. Without them an agency cannot bill the visit.
+- **Notes in the caregiver's own language.** About a third of US home care workers are immigrants ([KFF, 2026](https://www.kff.org/medicaid/issue-brief/what-role-do-immigrants-play-in-the-direct-long-term-care-workforce/)). Writing a care note in a second language at the end of a visit is slow, and details get lost. Here the caregiver speaks the note in Tamil or Hindi, and the office gets clear English with any change in the client's condition flagged.
+
+## What it does
+
+| Caregiver phone app (English, Tamil, Hindi)                        | Office dashboard                                                             |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Today's visits and the week ahead                                  | A live board of every caregiver's day, as a timeline or a map                |
+| Check in and out by GPS at the client's door, with a map           | Needs review: visits away from the home, late, with weak GPS or no check-out |
+| A reason when away from the door or late                           | Approve or correct a visit, always with a reason and a full history          |
+| Care tasks to tick during the visit                                | Concerns from notes, such as pain or a fall, to mark as seen                 |
+| A spoken note, turned into a note in their language and in English | Visits by day or week, for any client or caregiver                           |
+| Read, correct and confirm the note before the office sees it       | Reports: an overview, hours for payroll, and visit records as CSV or JSON    |
+
+## Screenshots
+
+The caregiver checks in at the door, ticks the tasks, speaks a note in Tamil, checks it, and checks out:
+
+<p>
+  <img src="media/screenshots/phone-today.jpg" width="19%" alt="Today: the next visit, with the client in front of her door" />
+  <img src="media/screenshots/phone-visit.jpg" width="19%" alt="During the visit: the door is open and the tasks are ticked" />
+  <img src="media/screenshots/phone-note-tamil.jpg" width="19%" alt="The spoken note in Tamil, with the pain marked for the office" />
+  <img src="media/screenshots/phone-note-english.jpg" width="19%" alt="The same note in English, for the office" />
+  <img src="media/screenshots/phone-check-out.jpg" width="19%" alt="Checking out at the door, on a map" />
+</p>
+
+The office sees every caregiver's day, and anything that needs a look:
+
+![Today: every caregiver's day as a timeline, with late and missed visits](media/screenshots/dashboard-today.jpg)
+
+![Needs review: a check-in 616 m from the client's home, on a map](media/screenshots/dashboard-review.jpg)
+
+![A visit with its saved note in English, the flagged pain and the history](media/screenshots/dashboard-visit-note.jpg)
+
+![Reports: what happened this week, who got less care, and who starts late](media/screenshots/dashboard-reports.jpg)
+
+![Visit records with the six facts, ready to download as CSV or JSON](media/screenshots/dashboard-records.jpg)
+
+## How it is built
+
+```mermaid
+flowchart LR
+  phone["Caregiver phone app<br/>Expo, React Native"] -->|HTTPS| api
+  web["Office dashboard<br/>React, Vite, Tailwind"] -->|HTTPS| api
+  api["API<br/>Node, Express, Zod"] --> db[("Postgres + PostGIS")]
+  api --> files[("Recordings")]
+  api -->|adds a job| worker["Note worker<br/>pg-boss"]
+  worker --> stt["Speech to text<br/>ElevenLabs Scribe"]
+  worker --> llm["English note<br/>Groq"]
+  worker --> db
+```
+
+- **The server decides.** The phone sends only its position, GPS accuracy and clock. The server measures the distance to the door in PostGIS and works out lateness and status, so a phone cannot mark itself on time.
+- **Status is worked out when visits are read**, so late, missed and missing check-outs need no job running every minute.
+- **The AI suggests, the caregiver confirms.** Every AI answer must follow a fixed form, and every worry must quote words that are really in the transcript. Nothing reaches the office until the caregiver saves it, and the recording and transcript are kept.
+- **Everything is on record.** Each office change keeps who, what, when and why, with the old and new values.
+- **One agency never sees another's data.** Every table carries the agency, and every query filters by the signed-in person's agency and role.
+- **One set of rules for all three apps.** The phone, the dashboard and the API share the same Zod schemas from `packages/shared`.
+- **Works without accounts.** Speech to text and the AI sit behind small interfaces with stand-ins, so the whole flow runs locally without keys.
+
+**Status:** everything above works locally and is checked by 230+ automated tests on every push. Putting it online comes later.
 
 ## What is inside
 
@@ -87,7 +149,7 @@ A visit with an open problem is held back from the records and the hours until t
 
 ### Photos
 
-The caregivers and clients are made up. Four of them have a free stock photo, only for show: the people in the photos have nothing to do with this project. The photo beside Priya Raman is by [Ravibabu nannam on Pexels](https://www.pexels.com/photo/portrait-of-a-woman-in-traditional-attire-31521632/), and the one beside David Kim is by [Yogendra Singh on Pexels](https://www.pexels.com/photo/man-in-blue-and-red-zip-up-hoodie-4662564/). The photos of [Robert Johnson](https://www.pexels.com/photo/group-of-elderly-people-enjoying-outdoors-gathering-32312721/) and [George Miller](https://www.pexels.com/photo/elderly-man-smiling-indoors-in-jankmajtis-40096070/) are by Zsolt Bodnár on Pexels. Everyone else shows initials.
+The caregivers and clients are made up. Six of them have a free stock photo, only for show: the people in the photos have nothing to do with this project. The photo beside Priya Raman is by [Ravibabu nannam on Pexels](https://www.pexels.com/photo/portrait-of-a-woman-in-traditional-attire-31521632/), and the one beside David Kim is by [Yogendra Singh on Pexels](https://www.pexels.com/photo/man-in-blue-and-red-zip-up-hoodie-4662564/). The photos of Helen Carter, [Robert Johnson](https://www.pexels.com/photo/group-of-elderly-people-enjoying-outdoors-gathering-32312721/) and [George Miller](https://www.pexels.com/photo/elderly-man-smiling-indoors-in-jankmajtis-40096070/) are by Zsolt Bodnár on Pexels. The photo of Walter Hughes is by Kampus Production on Pexels. Everyone else shows initials.
 
 ## Check in and check out
 

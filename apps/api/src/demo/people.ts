@@ -52,6 +52,7 @@ export const clients: DemoClient[] = [
   {
     name: 'Helen Carter',
     address: '58 Oak Avenue',
+    photo: '/clients/helen-carter.jpg',
     service: 'personal_care',
     north: 0,
     east: 0,
@@ -82,6 +83,7 @@ export const clients: DemoClient[] = [
   {
     name: 'Walter Hughes',
     address: '18 Mill Road',
+    photo: '/clients/walter-hughes.jpg',
     service: 'companion_care',
     north: 480,
     east: 2500,

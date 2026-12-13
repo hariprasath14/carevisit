@@ -11,7 +11,7 @@ The full product spec is below in this file.
 Other files to read when they matter:
 - `carevisit-plan.md`: the step-by-step plan, costs and every decision. **Where it differs from this file, the plan wins.**
 - `carevisit-mobile.html`, `carevisit-dashboard.html`, `carevisit-reports.html` (the Visits and Reports pages) and `carevisit-ui.html` (sign-in, inputs, buttons and layouts): the approved designs. Build the screens to match them.
-- `docs/research.md`: private background research, never committed. Treat it as research, not as the spec. Do not name the company it covers in the code, UI, README or commits.
+- `docs/`: private background notes, never committed. Treat them as background, not as the spec. Do not name other companies in the code, UI, README or commits.
 
 ## Users
 - **Caregiver** on an Android or iOS phone (Expo app).
