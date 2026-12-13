@@ -4,6 +4,10 @@ A home care aide checks in at the client's door by GPS, speaks the visit note in
 
 This is a portfolio project. All people, addresses and visits are made up.
 
+[![Watch the 2-minute demo](https://img.youtube.com/vi/6D0qQ40vRyk/maxresdefault.jpg)](https://youtu.be/6D0qQ40vRyk)
+
+**[Watch the 2-minute demo on YouTube](https://youtu.be/6D0qQ40vRyk)**
+
 ## Why it matters
 
 - **Proving the visit happened.** In the US, Medicaid home care visits must be verified electronically (the 21st Century Cures Act, for personal care since 2020 and home health since 2023). Each record needs six facts: service, client, caregiver, date, place, and start and end time. Without them an agency cannot bill the visit.
